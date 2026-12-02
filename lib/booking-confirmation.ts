@@ -308,8 +308,10 @@ async function legacySessionId(event: calendar_v3.Schema$Event): Promise<{ sessi
     if (listed.has_more) incompleteSearch = true;
     for (const session of listed.data) candidates.set(session.id, session);
   }
+  // A truncated Stripe search could hide another matching payment, so never pick one from it.
+  if (incompleteSearch) throw new BookingConfirmationError('This customer has too many payments to match automatically; the appointment needs review before cancellation.', 409);
   const matches: string[] = [];
-  let paidPayments = incompleteSearch ? 1 : 0;
+  let paidPayments = 0;
   for (const [candidate, listedSession] of candidates) {
     assertBookingDeadline();
     const session = listedSession || await stripe.checkout.sessions.retrieve(candidate, {}, STRIPE_REQUEST_OPTIONS);

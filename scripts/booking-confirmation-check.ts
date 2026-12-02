@@ -27,6 +27,7 @@ async function main() {
   let failMetadata = false;
   let failInsertResponse = false;
   let failDelete = false;
+  let truncatedList = false;
   let unavailable = false;
   let expireAfterAvailability = false;
   let restoreClock: (() => void) | undefined;
@@ -51,7 +52,7 @@ async function main() {
     return structuredClone(session);
   });
   mock.method(stripe.checkout.sessions, 'list', async (params: Stripe.Checkout.SessionListParams) => ({
-    object: 'list', has_more: false, url: '/v1/checkout/sessions',
+    object: 'list', has_more: truncatedList, url: '/v1/checkout/sessions',
     data: [...sessions.values()]
       .filter((session) => session.status === params.status && session.customer_email === params.customer_details?.email)
       .map((session) => structuredClone(session)),
@@ -304,6 +305,16 @@ async function main() {
   assert.equal(events.size, 0);
   Object.defineProperty(prisma.contactSubmission, 'findMany', { configurable: true, value: async () => [...sessions.values()].map((item) => ({ stripeSessionId: item.id })) });
 
+  // When Stripe has more sessions than one page holds, a match could be the wrong payment: hold for review.
+  session = reset(); const truncatedCancellation = legacy(); truncatedList = true;
+  await assert.rejects(cancelCalendarBooking(truncatedCancellation.id!), { status: 409 });
+  assert.equal(events.size, 1);
+  assert.equal(session.metadata!.psiCalendarStatus, undefined);
+  truncatedList = false;
+  await cancelCalendarBooking(truncatedCancellation.id!);
+  assert.equal(session.metadata!.psiCalendarStatus, 'cancelled');
+  assert.equal(events.size, 0);
+
   session = reset(); const wrongPropertyCancellation = legacy();
   wrongPropertyCancellation.location = '200 Different Street';
   await assert.rejects(cancelCalendarBooking(wrongPropertyCancellation.id!, session.id), { status: 409 });
@@ -415,7 +426,7 @@ async function main() {
   if (process.env.BOOKING_CHECK_REAL_DB !== '1') assert.ok(lockStatements > 0);
   mock.restoreAll();
   await prisma.$disconnect();
-  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, regular-booking cancellation, full inspection window, slot rules, pre-lock payment check, admin-only booking route, refund, expired bookings, provider failures, route)');
+  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, regular-booking cancellation, truncated Stripe search, full inspection window, slot rules, pre-lock payment check, admin-only booking route, refund, expired bookings, provider failures, route)');
 }
 
 main().catch((error) => { mock.restoreAll(); console.error(error); process.exitCode = 1; });
