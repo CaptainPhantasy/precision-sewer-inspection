@@ -315,6 +315,13 @@ async function main() {
   assert.equal(session.metadata!.psiCalendarStatus, 'cancelled');
   assert.equal(events.size, 0);
 
+  // A website appointment with no customer email cannot be checked against payments: hold for review.
+  session = reset(); const anonymousCancellation = legacy();
+  anonymousCancellation.description = 'Booked via: precisionsewerinspections.com';
+  await assert.rejects(cancelCalendarBooking(anonymousCancellation.id!), { status: 409 });
+  assert.equal(events.size, 1);
+  assert.equal(session.metadata!.psiCalendarStatus, undefined);
+
   session = reset(); const wrongPropertyCancellation = legacy();
   wrongPropertyCancellation.location = '200 Different Street';
   await assert.rejects(cancelCalendarBooking(wrongPropertyCancellation.id!, session.id), { status: 409 });
@@ -426,7 +433,7 @@ async function main() {
   if (process.env.BOOKING_CHECK_REAL_DB !== '1') assert.ok(lockStatements > 0);
   mock.restoreAll();
   await prisma.$disconnect();
-  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, regular-booking cancellation, truncated Stripe search, full inspection window, slot rules, pre-lock payment check, admin-only booking route, refund, expired bookings, provider failures, route)');
+  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, regular-booking cancellation, truncated Stripe search, missing customer email, full inspection window, slot rules, pre-lock payment check, admin-only booking route, refund, expired bookings, provider failures, route)');
 }
 
 main().catch((error) => { mock.restoreAll(); console.error(error); process.exitCode = 1; });

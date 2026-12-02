@@ -55,7 +55,9 @@ function normalizedAddress(value: string): string {
 
 function eventEmails(event: calendar_v3.Schema$Event): string[] {
   const emails = event.description?.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [];
-  return [...emails, ...(event.attendees || []).map((attendee) => attendee.email || '')].map((email) => email.toLowerCase());
+  return [...emails, ...(event.attendees || []).map((attendee) => attendee.email || '')]
+    .filter(Boolean)
+    .map((email) => email.toLowerCase());
 }
 
 function matchesLegacyIdentity(event: calendar_v3.Schema$Event, booking: BookingDetails): boolean {
@@ -292,7 +294,8 @@ export async function confirmPaidBooking(sessionId: string): Promise<BookingConf
 async function legacySessionId(event: calendar_v3.Schema$Event): Promise<{ sessionId?: string; paidPayments: number }> {
   if (!event.description?.includes(BOOKING_SOURCE)) return { paidPayments: 0 };
   const emails = [...new Set(eventEmails(event))];
-  if (!emails.length) return { paidPayments: 0 };
+  // A website appointment with no customer email cannot be checked against payments: hold it for review.
+  if (!emails.length) throw new BookingConfirmationError('This website appointment has no customer email to check against payments and needs review before cancellation.', 409);
   const submissions = await prisma.contactSubmission.findMany({
     where: { email: { in: emails, mode: 'insensitive' }, stripeSessionId: { not: null } },
     select: { stripeSessionId: true },
