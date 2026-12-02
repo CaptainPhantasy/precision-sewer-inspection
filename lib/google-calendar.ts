@@ -263,6 +263,31 @@ export function getBookingEndTime(startTime: string): string {
   return new Date(new Date(startTime).getTime() + SLOT_DURATION_HOURS * 60 * 60 * 1000).toISOString();
 }
 
+/** Calendar events created outside Stripe Checkout carry this marker so they stay cancellable. */
+export const DIRECT_BOOKING_SOURCE = 'direct';
+
+const OFFERED_SLOT_TIMES = new Set(['07:00', '09:30', '12:00', '14:30', '17:00']);
+
+function localParts(date: Date): { day: string; time: string; second: string } {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}`, second: parts.second };
+}
+
+/** True when the start matches one of the five daily inspection slots, in Indianapolis time. */
+export function isOfferedSlotStart(start: Date): boolean {
+  if (!Number.isFinite(start.getTime())) return false;
+  const local = localParts(start);
+  return local.second === '00' && start.getUTCMilliseconds() === 0 && OFFERED_SLOT_TIMES.has(local.time);
+}
+
+/** Online booking starts with the next calendar day in Indianapolis; there is no hour cutoff. */
+export function isSameDayOrPast(start: Date, now = new Date()): boolean {
+  return localParts(start).day <= localParts(now).day;
+}
+
 /**
  * Create a calendar event for a booking
  */
@@ -274,7 +299,8 @@ export async function createBookingEvent(
   const calendar = getCalendarClient();
   
   const startDate = new Date(booking.startTime);
-  const endDate = new Date(booking.endTime || getBookingEndTime(booking.startTime));
+  // Every inspection reserves the full window, whatever end time a caller supplied.
+  const endDate = new Date(getBookingEndTime(booking.startTime));
   
   // Build event description with all customer details
   const description = `
@@ -306,7 +332,9 @@ Booked via: precisionsewerinspections.com
         ...(identity ? {
           id: identity.eventId,
           extendedProperties: { private: { psiCheckoutSession: identity.checkoutSessionId } },
-        } : {}),
+        } : {
+          extendedProperties: { private: { psiBookingSource: DIRECT_BOOKING_SOURCE } },
+        }),
         summary: `🔍 Sewer Inspection - ${booking.customerName}`,
         description,
         location: booking.propertyAddress,
@@ -359,12 +387,12 @@ export async function deleteBookingEvent(eventId: string): Promise<void> {
 /**
  * Check if a specific time slot is still available (double-check before booking)
  */
-export async function isSlotAvailable(startTime: string, endTime = getBookingEndTime(startTime)): Promise<boolean> {
+export async function isSlotAvailable(startTime: string): Promise<boolean> {
   assertBookingDeadline();
   const calendar = getCalendarClient();
-  
+
   const startDate = new Date(startTime);
-  const endDate = new Date(endTime);
+  const endDate = new Date(getBookingEndTime(startTime));
   
   try {
     const freebusyResponse = await calendar.freebusy.query({
