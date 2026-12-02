@@ -8,11 +8,15 @@ async function main() {
   process.env.STRIPE_SECRET_KEY = 'synthetic-placeholder';
   process.env.DATABASE_URL ||= 'postgresql://synthetic:synthetic@127.0.0.1:5432/synthetic';
   process.env.GOOGLE_CALENDAR_ID = 'synthetic-calendar';
+  process.env.CRON_SECRET = 'synthetic-admin-secret';
   const { google } = await import('googleapis');
   const { stripe } = await import('../lib/stripe');
   const { prisma } = await import('../lib/db');
   const { confirmPaidBooking, cancelCalendarBooking, bookingEventId } = await import('../lib/booking-confirmation');
   const { POST } = await import('../app/api/booking/confirm/route');
+  const { POST: bookDirect } = await import('../app/api/calendar/book/route');
+  const { POST: cancelRoute } = await import('../app/api/calendar/cancel/route');
+  const { getAvailableSlots, isOfferedSlotStart, isSameDayOrPast } = await import('../lib/google-calendar');
   const { NextRequest } = await import('next/server');
 
   const sessions = new Map<string, Stripe.Checkout.Session>();
@@ -23,6 +27,7 @@ async function main() {
   let failMetadata = false;
   let failInsertResponse = false;
   let failDelete = false;
+  let truncatedList = false;
   let unavailable = false;
   let expireAfterAvailability = false;
   let restoreClock: (() => void) | undefined;
@@ -38,11 +43,20 @@ async function main() {
     } finally { release(); }
   } });
   Object.defineProperty(prisma.contactSubmission, 'findMany', { configurable: true, value: async () => [...sessions.values()].map((session) => ({ stripeSessionId: session.id })) });
+  let sessionReads = 0;
   mock.method(stripe.checkout.sessions, 'retrieve', async (id: string) => {
+    sessionReads++;
     const session = sessions.get(id);
-    assert.ok(session, 'only synthetic sessions may be read');
+    // Only synthetic sessions exist; anything else behaves like Stripe's missing-object error.
+    if (!session) throw Object.assign(new Error('No such checkout.session'), { statusCode: 404, code: 'resource_missing' });
     return structuredClone(session);
   });
+  mock.method(stripe.checkout.sessions, 'list', async (params: Stripe.Checkout.SessionListParams) => ({
+    object: 'list', has_more: truncatedList, url: '/v1/checkout/sessions',
+    data: [...sessions.values()]
+      .filter((session) => session.status === params.status && session.customer_email === params.customer_details?.email)
+      .map((session) => structuredClone(session)),
+  }));
   mock.method(stripe.checkout.sessions, 'update', async (id: string, params: Stripe.Checkout.SessionUpdateParams) => {
     if (failMetadata) { failMetadata = false; throw new Error('synthetic metadata failure'); }
     const session = sessions.get(id)!;
@@ -70,7 +84,8 @@ async function main() {
         }).map((event) => structuredClone(event)) },
       }),
       insert: async ({ requestBody }: { requestBody: calendar_v3.Schema$Event }) => {
-        const id = requestBody.id!;
+        // Paid bookings supply a fixed ID; Google assigns one to bookings made without Checkout.
+        const id = requestBody.id ?? `directevent${events.size + inserts + 1}`;
         assert.match(id, /^[0-9a-v]{5,1024}$/);
         if (events.has(id)) throw Object.assign(new Error('synthetic duplicate'), { code: 409 });
         inserts++;
@@ -266,9 +281,44 @@ async function main() {
   assert.equal(session.metadata!.psiCalendarStatus, undefined);
   assert.equal(anotherPayment.metadata!.psiCalendarStatus, undefined);
 
-  session = reset(); const unresolvedCancellation = legacy();
+  // An older website booking whose customer has no paid booking at all was made without Checkout.
+  session = reset(); const unpaidLegacyCancellation = legacy();
   sessions.clear();
+  await cancelCalendarBooking(unpaidLegacyCancellation.id!);
+  assert.equal(events.size, 0);
+
+  // A website booking that cannot be matched while a paid booking exists still needs review.
+  session = reset(); const unresolvedCancellation = legacy();
+  unresolvedCancellation.location = '200 Different Street';
   await assert.rejects(cancelCalendarBooking(unresolvedCancellation.id!), { status: 409 });
+  assert.equal(events.size, 1);
+  assert.equal(session.metadata!.psiCalendarStatus, undefined);
+
+  // Paid bookings found only in Stripe (no contact record) keep the same protection.
+  session = reset(); const stripeOnlyCancellation = legacy();
+  Object.defineProperty(prisma.contactSubmission, 'findMany', { configurable: true, value: async () => [] });
+  stripeOnlyCancellation.location = '200 Different Street';
+  await assert.rejects(cancelCalendarBooking(stripeOnlyCancellation.id!), { status: 409 });
+  stripeOnlyCancellation.location = '100 Example Street';
+  await cancelCalendarBooking(stripeOnlyCancellation.id!);
+  assert.equal(session.metadata!.psiCalendarStatus, 'cancelled');
+  assert.equal(events.size, 0);
+  Object.defineProperty(prisma.contactSubmission, 'findMany', { configurable: true, value: async () => [...sessions.values()].map((item) => ({ stripeSessionId: item.id })) });
+
+  // When Stripe has more sessions than one page holds, a match could be the wrong payment: hold for review.
+  session = reset(); const truncatedCancellation = legacy(); truncatedList = true;
+  await assert.rejects(cancelCalendarBooking(truncatedCancellation.id!), { status: 409 });
+  assert.equal(events.size, 1);
+  assert.equal(session.metadata!.psiCalendarStatus, undefined);
+  truncatedList = false;
+  await cancelCalendarBooking(truncatedCancellation.id!);
+  assert.equal(session.metadata!.psiCalendarStatus, 'cancelled');
+  assert.equal(events.size, 0);
+
+  // A website appointment with no customer email cannot be checked against payments: hold for review.
+  session = reset(); const anonymousCancellation = legacy();
+  anonymousCancellation.description = 'Booked via: precisionsewerinspections.com';
+  await assert.rejects(cancelCalendarBooking(anonymousCancellation.id!), { status: 409 });
   assert.equal(events.size, 1);
   assert.equal(session.metadata!.psiCalendarStatus, undefined);
 
@@ -302,6 +352,77 @@ async function main() {
   assert.deepEqual(simultaneous.map((result) => result.reason), ['confirmed', 'conflict']);
   assert.equal(inserts, 1);
 
+
+  // Full inspection window: a short end time from the browser cannot shrink the reservation.
+  session = reset(); session.metadata!.appointmentEnd = '2099-12-01T17:01:00Z';
+  events.set('otherjob', { id: 'otherjob', status: 'confirmed', description: 'Another customer',
+    start: { dateTime: '2099-12-01T18:00:00Z' }, end: { dateTime: '2099-12-01T19:00:00Z' } });
+  assert.equal((await confirmPaidBooking(session.id)).reason, 'conflict');
+  assert.equal(inserts, 0);
+  session = reset(); session.metadata!.appointmentEnd = '2099-12-01T17:01:00Z';
+  const fullWindow = await confirmPaidBooking(session.id);
+  assert.equal(fullWindow.reason, 'confirmed');
+  assert.equal(events.get(fullWindow.eventId!)!.end?.dateTime, '2099-12-01T19:30:00.000Z');
+
+  // Times that are not one of the five daily slots are held for review, never booked.
+  session = reset(); session.metadata!.appointmentStart = '2099-12-01T17:01:00Z';
+  assert.equal((await confirmPaidBooking(session.id)).reason, 'review');
+  assert.equal(inserts, 0);
+
+  // Slot rules used by checkout (Indianapolis time; online booking starts the next calendar day).
+  assert.ok(isOfferedSlotStart(new Date('2099-12-01T12:00:00Z'))); // 7:00 AM EST
+  assert.ok(isOfferedSlotStart(new Date('2099-07-01T13:30:00Z'))); // 9:30 AM EDT
+  assert.ok(!isOfferedSlotStart(new Date('2099-12-01T12:01:00Z')));
+  assert.ok(!isOfferedSlotStart(new Date('2099-12-01T03:00:00Z')));
+  assert.ok(!isOfferedSlotStart(new Date('not a date')));
+  const lateEvening = new Date('2099-12-02T04:30:00Z'); // 11:30 PM on Dec 1 in Indianapolis
+  assert.ok(isSameDayOrPast(new Date('2099-12-01T22:00:00Z'), lateEvening)); // 5:00 PM the same local day
+  assert.ok(isSameDayOrPast(new Date('2099-11-30T17:00:00Z'), lateEvening));
+  assert.ok(!isSameDayOrPast(new Date('2099-12-02T12:00:00Z'), lateEvening)); // 7:00 AM the next local day
+
+  // Made-up or unpaid sessions are turned away before the shared booking lock.
+  reset(); const locksBefore = lockStatements;
+  await assert.rejects(confirmPaidBooking('cs_test_madeup'), { status: 400 });
+  session = reset(); session.payment_status = 'unpaid';
+  await assert.rejects(confirmPaidBooking(session.id), { status: 400 });
+  assert.equal(lockStatements, locksBefore); assert.equal(inserts, 0);
+
+  // The booking route made outside Checkout needs the admin secret.
+  session = reset(); const reads = sessionReads;
+  const directBody = JSON.stringify({ customerName: 'Synthetic Direct', customerEmail: 'direct@example.invalid',
+    customerPhone: '555-0100', propertyAddress: '300 Example Street', startTime: '2099-12-05T17:00:00Z' });
+  const anonymous = await bookDirect(new NextRequest('http://localhost/api/calendar/book', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: directBody }));
+  assert.equal(anonymous.status, 401);
+  const wrongSecret = await bookDirect(new NextRequest('http://localhost/api/calendar/book', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer wrong' }, body: directBody }));
+  assert.equal(wrongSecret.status, 401);
+  assert.equal(inserts, 0); assert.equal(lockStatements, locksBefore);
+  const admin = { 'Content-Type': 'application/json', Authorization: 'Bearer synthetic-admin-secret' };
+  const direct = await bookDirect(new NextRequest('http://localhost/api/calendar/book', { method: 'POST', headers: admin, body: directBody }));
+  assert.equal(direct.status, 200);
+  const directId = (await direct.json()).eventId as string;
+  assert.equal(events.get(directId)!.extendedProperties?.private?.psiBookingSource, 'direct');
+  assert.equal(events.get(directId)!.end?.dateTime, '2099-12-05T19:30:00.000Z');
+
+  // Regular (non-Checkout) bookings stay cancellable; paid ones are untouched.
+  const anonymousCancel = await cancelRoute(new NextRequest('http://localhost/api/calendar/cancel', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventId: directId }) }));
+  assert.equal(anonymousCancel.status, 401); assert.ok(events.has(directId));
+  const directCancel = await cancelRoute(new NextRequest('http://localhost/api/calendar/cancel', {
+    method: 'POST', headers: admin, body: JSON.stringify({ eventId: directId }) }));
+  assert.equal(directCancel.status, 200);
+  assert.ok(!events.has(directId));
+  assert.equal(session.metadata!.psiCalendarStatus, undefined);
+  assert.ok(sessionReads >= reads);
+
+  // With the calendar empty (as after a same-day cancellation), no same-day slot is offered online.
+  reset();
+  const offered = await getAvailableSlots(7);
+  assert.ok(offered.length > 0);
+  assert.ok(offered.every((day) => day.slots.every((slot) => !isSameDayOrPast(new Date(slot.start)))));
+  assert.ok(offered.every((day) => day.slots.every((slot) => isOfferedSlotStart(new Date(slot.start)))));
+
   session = reset();
   const response = await POST(new NextRequest('http://localhost/api/booking/confirm', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: session.id }),
@@ -312,7 +433,7 @@ async function main() {
   if (process.env.BOOKING_CHECK_REAL_DB !== '1') assert.ok(lockStatements > 0);
   mock.restoreAll();
   await prisma.$disconnect();
-  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, refund, expired bookings, provider failures, route)');
+  console.log('booking-confirmation-check: PASS (retries, concurrency, legacy reuse, cancellation, regular-booking cancellation, truncated Stripe search, missing customer email, full inspection window, slot rules, pre-lock payment check, admin-only booking route, refund, expired bookings, provider failures, route)');
 }
 
 main().catch((error) => { mock.restoreAll(); console.error(error); process.exitCode = 1; });

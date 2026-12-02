@@ -11,6 +11,15 @@ process.env.DATABASE_URL = 'postgresql://smoke:smoke@127.0.0.1:1/smoke'
 async function main() {
   const { NextRequest } = await import('next/server')
   const { POST } = await import('../app/api/stripe/checkout/route')
+  const { getBookingEndTime, isOfferedSlotStart } = await import('../lib/google-calendar')
+
+  // A real offered slot (9:30 AM Indianapolis) one week out, so the valid payload stays valid.
+  const appointmentDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Indianapolis' })
+    .format(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
+  const slot = ['-04:00', '-05:00']
+    .map((offset) => new Date(`${appointmentDate}T09:30:00${offset}`))
+    .find((date) => isOfferedSlotStart(date))
+  if (!slot) throw new Error('Could not build an offered appointment slot')
 
   const post = (payload: unknown) =>
     POST(
@@ -30,10 +39,10 @@ async function main() {
     serviceType: 'sewer-inspection',
     accessMethod: 'cleanout',
     addOns: [],
-    appointmentStart: '2026-08-10T14:00:00.000Z',
-    appointmentEnd: '2026-08-10T15:00:00.000Z',
-    appointmentDisplay: '9:00 AM',
-    appointmentDate: '2026-08-10',
+    appointmentStart: slot.toISOString(),
+    appointmentEnd: getBookingEndTime(slot.toISOString()),
+    appointmentDisplay: '9:30 AM',
+    appointmentDate,
     occupancy: 'vacant',
     propertyAccess: 'Lockbox 1234',
     cleanoutLocation: 'Front yard',

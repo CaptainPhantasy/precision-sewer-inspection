@@ -11,8 +11,10 @@ import {
   getBookingCalendarId,
   getBookingEndTime,
   getCalendarClient,
+  isOfferedSlotStart,
   isSlotAvailable,
   withCalendarBookingLock,
+  DIRECT_BOOKING_SOURCE,
   type BookingDetails,
 } from './google-calendar';
 
@@ -53,7 +55,9 @@ function normalizedAddress(value: string): string {
 
 function eventEmails(event: calendar_v3.Schema$Event): string[] {
   const emails = event.description?.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [];
-  return [...emails, ...(event.attendees || []).map((attendee) => attendee.email || '')].map((email) => email.toLowerCase());
+  return [...emails, ...(event.attendees || []).map((attendee) => attendee.email || '')]
+    .filter(Boolean)
+    .map((email) => email.toLowerCase());
 }
 
 function matchesLegacyIdentity(event: calendar_v3.Schema$Event, booking: BookingDetails): boolean {
@@ -69,7 +73,7 @@ function matchesLegacyIdentity(event: calendar_v3.Schema$Event, booking: Booking
 export function matchesLegacyBooking(event: calendar_v3.Schema$Event, booking: BookingDetails): boolean {
   return matchesLegacyIdentity(event, booking)
     && Date.parse(event.start?.dateTime || '') === Date.parse(booking.startTime)
-    && Date.parse(event.end?.dateTime || '') === Date.parse(booking.endTime || getBookingEndTime(booking.startTime));
+    && Date.parse(event.end?.dateTime || '') === Date.parse(getBookingEndTime(booking.startTime));
 }
 
 function bookingFromSession(session: Stripe.Checkout.Session): BookingDetails | null {
@@ -79,10 +83,8 @@ function bookingFromSession(session: Stripe.Checkout.Session): BookingDetails | 
   if (!Number.isFinite(start.getTime())) {
     throw new BookingConfirmationError('The booking has an invalid appointment time.', 400);
   }
-  const end = new Date(metadata.appointmentEnd || getBookingEndTime(metadata.appointmentStart));
-  if (!Number.isFinite(end.getTime()) || end <= start) {
-    throw new BookingConfirmationError('The booking has an invalid appointment time.', 400);
-  }
+  // The browser-supplied end time is not trusted: every inspection reserves the full window.
+  const end = new Date(getBookingEndTime(start.toISOString()));
   return {
     customerName: metadata.customerName || session.customer_details?.name || 'Customer',
     customerEmail: session.customer_email || session.customer_details?.email || '',
@@ -202,11 +204,30 @@ async function listBookingEvents(
   return events;
 }
 
+function isMissingStripeObject(error: unknown): boolean {
+  const candidate = error as { statusCode?: number; code?: string; raw?: { code?: string } };
+  return candidate.statusCode === 404 || candidate.code === 'resource_missing' || candidate.raw?.code === 'resource_missing';
+}
+
+async function assertPaidSession(sessionId: string): Promise<void> {
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId, {}, STRIPE_REQUEST_OPTIONS);
+  } catch (error) {
+    if (isMissingStripeObject(error)) throw new BookingConfirmationError('A valid Checkout session ID is required.', 400);
+    throw error;
+  }
+  if (session.status !== 'complete' || session.payment_status !== 'paid') throw new BookingConfirmationError('Payment has not completed.', 400);
+}
+
 /** Both the success page and Zapier call this entry point with the Stripe session ID. */
 export async function confirmPaidBooking(sessionId: string): Promise<BookingConfirmationResult> {
   if (typeof sessionId !== 'string' || !/^cs_(live|test)_[a-zA-Z0-9]+$/.test(sessionId) || sessionId.length > 255) {
     throw new BookingConfirmationError('A valid Checkout session ID is required.', 400);
   }
+  // Check the payment before waiting for the shared booking lock, so made-up or unpaid
+  // session IDs are turned away without holding a database transaction.
+  await assertPaidSession(sessionId);
   return withCalendarBookingLock(async () => {
     const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent.latest_charge.refunds'] }, STRIPE_REQUEST_OPTIONS);
     if (session.status !== 'complete' || session.payment_status !== 'paid') throw new BookingConfirmationError('Payment has not completed.', 400);
@@ -250,7 +271,8 @@ export async function confirmPaidBooking(sessionId: string): Promise<BookingConf
     if (upcoming.some((event) => !event.extendedProperties?.private?.psiCheckoutSession && matchesLegacyIdentity(event, booking))) {
       return unbooked('review', 'An existing appointment for this property has a different time. Please contact us to confirm the date.');
     }
-    if (!await isSlotAvailable(booking.startTime, booking.endTime)) return unbooked('conflict', 'Your selected appointment time is unavailable. Please contact us to arrange another time.');
+    if (!isOfferedSlotStart(new Date(booking.startTime))) return unbooked('review', 'The selected appointment time needs review. Please contact us to confirm your appointment.');
+    if (!await isSlotAvailable(booking.startTime)) return unbooked('conflict', 'Your selected appointment time is unavailable. Please contact us to arrange another time.');
     try {
       await createBookingEvent(booking, { eventId, checkoutSessionId: sessionId });
     } catch (error) {
@@ -264,24 +286,45 @@ export async function confirmPaidBooking(sessionId: string): Promise<BookingConf
   });
 }
 
-/** Resolve older events by customer/property identity, including manual reschedules. */
-async function legacySessionId(event: calendar_v3.Schema$Event): Promise<string | undefined> {
-  if (!event.description?.includes(BOOKING_SOURCE)) return undefined;
-  const emails = eventEmails(event);
-  if (!emails.length) return undefined;
+/**
+ * Resolve older events by customer/property identity, including manual reschedules.
+ * paidPayments counts paid Checkout sessions with an appointment for the event's email
+ * addresses, from both the contact records and Stripe itself.
+ */
+async function legacySessionId(event: calendar_v3.Schema$Event): Promise<{ sessionId?: string; paidPayments: number }> {
+  if (!event.description?.includes(BOOKING_SOURCE)) return { paidPayments: 0 };
+  const emails = [...new Set(eventEmails(event))];
+  // A website appointment with no customer email cannot be checked against payments: hold it for review.
+  if (!emails.length) throw new BookingConfirmationError('This website appointment has no customer email to check against payments and needs review before cancellation.', 409);
   const submissions = await prisma.contactSubmission.findMany({
     where: { email: { in: emails, mode: 'insensitive' }, stripeSessionId: { not: null } },
     select: { stripeSessionId: true },
   });
-  const matches: string[] = [];
-  for (const candidate of new Set(submissions.map((submission) => submission.stripeSessionId).filter(Boolean))) {
+  const candidates = new Map<string, Stripe.Checkout.Session | undefined>();
+  for (const submission of submissions) if (submission.stripeSessionId) candidates.set(submission.stripeSessionId, undefined);
+  let incompleteSearch = false;
+  for (const email of emails) {
     assertBookingDeadline();
-    const session = await stripe.checkout.sessions.retrieve(candidate!, {}, STRIPE_REQUEST_OPTIONS);
+    const listed = await stripe.checkout.sessions.list(
+      { customer_details: { email }, status: 'complete', limit: 100 }, STRIPE_REQUEST_OPTIONS,
+    );
+    if (listed.has_more) incompleteSearch = true;
+    for (const session of listed.data) candidates.set(session.id, session);
+  }
+  // A truncated Stripe search could hide another matching payment, so never pick one from it.
+  if (incompleteSearch) throw new BookingConfirmationError('This customer has too many payments to match automatically; the appointment needs review before cancellation.', 409);
+  const matches: string[] = [];
+  let paidPayments = 0;
+  for (const [candidate, listedSession] of candidates) {
+    assertBookingDeadline();
+    const session = listedSession || await stripe.checkout.sessions.retrieve(candidate, {}, STRIPE_REQUEST_OPTIONS);
     const booking = bookingFromSession(session);
-    if (booking && matchesLegacyIdentity(event, booking)) matches.push(session.id);
+    if (!booking || session.payment_status !== 'paid') continue;
+    paidPayments++;
+    if (matchesLegacyIdentity(event, booking)) matches.push(session.id);
   }
   if (matches.length > 1) throw new BookingConfirmationError('This appointment matches multiple payments and needs review before cancellation.', 409);
-  return matches[0];
+  return { sessionId: matches[0], paidPayments };
 }
 
 export async function cancelCalendarBooking(eventId: string, checkoutSessionId?: string): Promise<void> {
@@ -289,9 +332,18 @@ export async function cancelCalendarBooking(eventId: string, checkoutSessionId?:
     const event = await readEvent(eventId);
     const linkedSession = event?.extendedProperties?.private?.psiCheckoutSession;
     if (checkoutSessionId && linkedSession && checkoutSessionId !== linkedSession) throw new BookingConfirmationError('The appointment is linked to a different Checkout session.', 409);
-    const sessionId = checkoutSessionId || linkedSession || (event ? await legacySessionId(event) : undefined);
-    if (!sessionId && event?.description?.includes(BOOKING_SOURCE)) {
-      throw new BookingConfirmationError('This website appointment could not be matched to a Checkout session and needs review before cancellation.', 409);
+    // Appointments booked without Stripe Checkout are marked when created and need no payment record.
+    const directBooking = !checkoutSessionId && !linkedSession
+      && event?.extendedProperties?.private?.psiBookingSource === DIRECT_BOOKING_SOURCE;
+    let sessionId = checkoutSessionId || linkedSession;
+    if (!sessionId && !directBooking && event) {
+      const legacy = await legacySessionId(event);
+      sessionId = legacy.sessionId;
+      // An older website appointment with no paid booking at all for its customer was booked
+      // without Checkout, so nothing can recreate it. Any paid booking keeps the review guard.
+      if (!sessionId && event.description?.includes(BOOKING_SOURCE) && legacy.paidPayments > 0) {
+        throw new BookingConfirmationError('This website appointment could not be matched to a Checkout session and needs review before cancellation.', 409);
+      }
     }
     if (sessionId) {
       const session = await stripe.checkout.sessions.retrieve(sessionId, {}, STRIPE_REQUEST_OPTIONS);

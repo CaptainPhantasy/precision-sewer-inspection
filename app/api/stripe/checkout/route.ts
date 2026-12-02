@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe, STRIPE_PRODUCTS } from '@/lib/stripe';
 import { prisma } from '@/lib/db';
+import { getBookingEndTime, isOfferedSlotStart, isSameDayOrPast } from '@/lib/google-calendar';
 import { ADD_ON_OPTIONS, AddOnId, PROMO_CODE, PROMO_PERCENT, STRIPE_PROMO_COUPON_ID, calculateCheckoutPricing, getAccessMethodForServiceType, getServiceTypeForAccessMethod, normalizeAddOns, isPromoCodeValid } from '@/lib/checkout-pricing';
 
 type RawCheckoutBody = Record<string, unknown>;
@@ -66,7 +67,6 @@ export async function POST(request: NextRequest) {
       promoCode,
       // Calendar booking info
       appointmentStart,
-      appointmentEnd,
       appointmentDisplay,
       appointmentDate,
       // Structured form fields
@@ -99,7 +99,6 @@ export async function POST(request: NextRequest) {
     const normalizedPropertyState = sanitizeString(propertyState);
     const normalizedPropertyZip = sanitizeString(propertyZip);
     const normalizedAppointmentStart = sanitizeString(appointmentStart);
-    const normalizedAppointmentEnd = sanitizeString(appointmentEnd);
     const normalizedAppointmentDisplay = sanitizeString(appointmentDisplay);
     const normalizedAppointmentDate = sanitizeString(appointmentDate);
     const normalizedSewerAccessMethod = sanitizeString(sewerAccessMethod);
@@ -122,9 +121,19 @@ export async function POST(request: NextRequest) {
     if (!normalizedCleanoutLocation) {
       return badRequest('cleanoutLocation is required');
     }
-    if (!normalizedAppointmentStart || !normalizedAppointmentEnd || !normalizedAppointmentDisplay || !normalizedAppointmentDate) {
+    if (!normalizedAppointmentStart || !normalizedAppointmentDisplay || !normalizedAppointmentDate) {
       return badRequest('appointment details are required');
     }
+    const appointmentStartDate = new Date(normalizedAppointmentStart);
+    if (!isOfferedSlotStart(appointmentStartDate)) {
+      return badRequest('Please choose one of the appointment times shown.');
+    }
+    if (isSameDayOrPast(appointmentStartDate)) {
+      return badRequest('Online booking starts tomorrow. Please choose another day or call us.');
+    }
+    // The server sets the full inspection window; the browser's end time is not used.
+    const normalizedAppointmentStartIso = appointmentStartDate.toISOString();
+    const normalizedAppointmentEnd = getBookingEndTime(normalizedAppointmentStartIso);
     if (!normalizedPropertyCity) {
       return badRequest('propertyCity is required');
     }
@@ -291,7 +300,7 @@ export async function POST(request: NextRequest) {
         promoCode: hasValidPromo ? PROMO_CODE : '',
         message: messageText.slice(0, 500),
         // Calendar booking info
-        appointmentStart: normalizedAppointmentStart,
+        appointmentStart: normalizedAppointmentStartIso,
         appointmentEnd: normalizedAppointmentEnd,
         appointmentDisplay: normalizedAppointmentDisplay,
         appointmentDate: normalizedAppointmentDate,
@@ -309,7 +318,7 @@ export async function POST(request: NextRequest) {
           propertyAddress: normalizedPropertyAddress,
           promoCode: hasValidPromo ? PROMO_CODE : '',
           addOns: selectedAddOns.join(','),
-          appointmentStart: normalizedAppointmentStart,
+          appointmentStart: normalizedAppointmentStartIso,
           appointmentEnd: normalizedAppointmentEnd,
           appointmentDisplay: normalizedAppointmentDisplay,
           appointmentDate: normalizedAppointmentDate,

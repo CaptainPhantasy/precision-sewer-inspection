@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdminSecret } from '@/lib/admin-auth';
 import { BookingConfirmationError, cancelCalendarBooking } from '@/lib/booking-confirmation';
 
 export const runtime = 'nodejs';
@@ -12,6 +13,10 @@ export const maxDuration = 60;
  * 2. Future: token-based customer cancellation (not yet implemented)
  */
 export async function POST(request: NextRequest) {
+  // Require authorization via CRON_SECRET for admin-initiated cancellations.
+  const denied = requireAdminSecret(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { eventId, sessionId } = body;
@@ -20,28 +25,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'Missing required field: eventId' },
         { status: 400 }
-      );
-    }
-
-    // Require authorization via CRON_SECRET for admin-initiated cancellations
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-
-    if (!cronSecret) {
-      return NextResponse.json(
-        { success: false, error: 'Server misconfiguration: missing CRON_SECRET' },
-        { status: 503 }
-      );
-    }
-
-    const providedSecret = authHeader?.startsWith('Bearer ')
-      ? authHeader.slice(7)
-      : null;
-
-    if (providedSecret !== cronSecret) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 }
       );
     }
 
