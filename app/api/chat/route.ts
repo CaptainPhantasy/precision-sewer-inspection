@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 // Vercel AI Gateway — OpenAI-compatible endpoint, one key fronts many models.
 const AI_GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions'
-const AI_MODEL = 'deepseek/deepseek-v4.1-flash-1017'
+const AI_MODEL = 'deepseek/deepseek-v4.1-flash-1214'
 
 // Dynamically build system context from actual site data
 function buildDynamicSystemContext(): string {
