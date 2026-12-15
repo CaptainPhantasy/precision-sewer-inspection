@@ -17,7 +17,7 @@ async function main() {
     assert.equal(input, 'https://ai-gateway.vercel.sh/v1/chat/completions')
     assert.equal(init?.method, 'POST')
     const body = JSON.parse(String(init?.body))
-    assert.equal(body.model, 'deepseek/deepseek-v4.1-flash-1017')
+    assert.equal(body.model, 'deepseek/deepseek-v4.1-flash-1214')
     assert.deepEqual(body.providerOptions, { gateway: { only: ['deepseek'] } })
     assert.deepEqual(body.reasoning, { effort: 'none' })
     assert.equal(body.stream, true)
