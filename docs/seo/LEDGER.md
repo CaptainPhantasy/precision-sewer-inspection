@@ -1,14 +1,14 @@
 # PSI search and AI visibility ledger
 
-Opened 2026-12-16 12:50 PM (America/Indiana/Indianapolis). Updated 2026-12-16 1:30 PM after the production repository moved to `LegacyAI-FloydsLabs/PSILIVE`: sections 1, 3 and 4 corrected in place, section 3a added. Host for every probe: cloud container `vm` (probed with `hostname`), reaching production over HTTPS.
+Opened 2026-12-16 12:50 PM (America/Indiana/Indianapolis). Updated 2026-12-16 1:30 PM after the production repository moved to `LegacyAI-FloydsLabs/PSILIVE`, and 2026-12-16 3:05 PM after PR #33 was released: sections 1, 3, 4 and 6 corrected in place, section 3a added. Host for every probe: cloud container `vm` (probed with `hostname`), reaching production over HTTPS.
 
 ## 1. Where production really comes from (probed)
 
 | Fact | Evidence |
 | --- | --- |
-| `precisionsewerinspections.com` is Vercel project `precision_sewer_inspection_website`. The live deployment `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z` (created 2026-12-15) was built from commit `06a2a7c` (PR #32) while the repository was named `CaptainPhantasy/precision-sewer-inspection` | Vercel project and deployment list, 2026-12-16; live HTML carries `data-dpl-id="dpl_AAwMFmmXARcTxLtmC6s2o7meha6z"` |
-| The production repository is now `LegacyAI-FloydsLabs/PSILIVE` (this repository), `main` at `06a2a7c`, Next.js 16.4.3. The older Next.js 14 content repository is archived as `CaptainPhantasy/PSILIVE` and is not deployed | Owner statement 2026-12-16; `gh api repos/LegacyAI-FloydsLabs/PSILIVE` returned that full name with default branch `main`; `git log` shows `06a2a7c` |
-| Previous production deployment, the rollback target: `dpl_3HznAK5PMhdyZeU5vzccnZtvEzJD` (commit `96a10e3`) | Vercel deployment list |
+| `precisionsewerinspections.com` is Vercel project `precision_sewer_inspection_website`. The live deployment is `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck`, built from `LegacyAI-FloydsLabs/PSILIVE` `main` at `9be8dd2` (PR #33), ready 2026-12-16 | Vercel deployment lookup, 2026-12-16; live HTML carries `data-dpl-id="dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck"` |
+| The production repository is now `LegacyAI-FloydsLabs/PSILIVE` (this repository), `main` at `9be8dd2`, Next.js 16.4.3. The older Next.js 14 content repository is archived as `CaptainPhantasy/PSILIVE` and is not deployed | Owner statement 2026-12-16; `gh api repos/LegacyAI-FloydsLabs/PSILIVE` returned that full name with default branch `main`; `git log` shows `06a2a7c` |
+| Previous production deployment, the rollback target: `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z` (commit `06a2a7c`, built while the repository was named `CaptainPhantasy/precision-sewer-inspection`). The one before it: `dpl_3HznAK5PMhdyZeU5vzccnZtvEzJD` (`96a10e3`) | Vercel deployment list |
 | `www.` and `precisionsewerinspection.com` (singular) both 308 to the canonical host | Vercel domain list; `curl` on `www` returned 308 |
 | `nextjsspace-peach.vercel.app` serves the same site with no redirect | Vercel domain list (canonical tags point to the real domain) |
 
@@ -28,9 +28,9 @@ Why AI assistants pick this site is **inferred** from what crawlers receive; no 
 | No rating markup, no fake search box, no invented claims | Matches the earlier truth-first passes in the production history |
 | Rendering mode (`force-dynamic`), URL structure, redirects | Time to first byte 0.09 to 0.80 s across 33 pages |
 
-## 3. Search-visibility batch (on the release branch, not yet released)
+## 3. Search-visibility batch (released 2026-12-16)
 
-Prepared as commit `a1b55a0` on top of production `06a2a7c`, tree `b069b7e`, exported as `production-06a2a7c-search-visibility.patch`, and applied with `git am` to branch `legacyai/sleepy-keller-bciqt3` of this repository on 2026-12-16; the resulting tree is the same `b069b7e`. `main` and production are unchanged.
+Prepared as commit `a1b55a0` on top of production `06a2a7c`, tree `b069b7e`, exported as `production-06a2a7c-search-visibility.patch`, and applied with `git am` to branch `legacyai/sleepy-keller-bciqt3` of this repository on 2026-12-16; the resulting tree is the same `b069b7e`. Merged to `main` by the owner as PR #33 (`9be8dd2`) at 2:40 PM and live in production as `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck`. Production compared with the baseline after release: 0 regressions, 16 additions.
 
 | # | Change | Why | Receipt |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Verification of the batch:
 | Changed build vs live production | 19 pages identical; the 13 city pages and `/areas` differ only because the container has no database, and none of their files were edited |
 | Secret scan `node scripts/check-secrets.mjs --staged origin/main` | PASS, tree `b069b7e692e2536a7d38bd6e49c415b8385d2065` |
 
-## 3a. Added on the release branch, 2026-12-16
+## 3a. Released with the batch, 2026-12-16
 
 | # | Change | Why | Receipt |
 | --- | --- | --- | --- |
@@ -63,7 +63,8 @@ Neither change touches a page, tag, heading, link, JSON-LD block or crawler file
 
 | # | Item | Why it is yours | What is ready |
 | --- | --- | --- | --- |
-| O1 | Approve the Preview and merge the pull request from `legacyai/sleepy-keller-bciqt3` into `main` | This repository is production; its rules keep `main` unchanged until the owner approves a Preview | Pull request with the Preview comparison and check results |
+| O1 | Done 2026-12-16: PR #33 merged by the owner and released | | EVIDENCE R4 |
+| O1b | Decide whether to send the IndexNow submission (`node scripts/indexnow-submit.mjs`) | It posts the site's URLs to an outside service; `api.indexnow.org` is not reachable from the cloud environment | Key file is live (200) |
 | O1a | Add `SECOND_OPINION_NOTIFY_EMAIL` in Vercel (Project `precision_sewer_inspection_website`, Settings, Environment Variables; Production and Preview) and redeploy | The address is the owner's to choose and must not be in source | `SSOT.md`, section Configuration |
 | O2 | Bing Places listing (Bing Maps) | Needs your Microsoft sign-in and Bing's ownership check | Section 5 |
 | O3 | Bing Webmaster Tools | Same account; import from Search Console verifies in one step | Section 5 |
@@ -71,7 +72,7 @@ Neither change touches a page, tag, heading, link, JSON-LD block or crawler file
 | O5 | Reddit | Posting needs a real, disclosed owner account; fake customer posts would break Reddit's rules and FTC endorsement rules | Thread list and reply rules in section 5 |
 | O6 | Confirm profile URLs to add to `sameAs` (Google Business Profile, Yelp, Nextdoor) | Only you can confirm which profiles you control | One-line code change once confirmed |
 
-Guard commands for O1 (the branch is already pushed; run from this repository):
+Guard commands for any later release (run from this repository):
 
 ```sh
 node scripts/seo-snapshot.mjs capture <preview-url> preview.json --paths docs/seo/baseline-2026-12-16.json
@@ -126,7 +127,7 @@ Rules for those replies: post from a named owner account; first line says "I own
 ## 6. Insurances recommended
 
 1. **Use the guard on every release.** `seo-snapshot.mjs compare` against `baseline-2026-12-16.json` on the Preview before merge and on production after. Re-capture the baseline only after a release you are happy with.
-2. **Keep the rollback target written down.** Current good production: `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z`. Vercel instant rollback restores it.
+2. **Keep the rollback target written down.** Production before the 2026-12-16 release: `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z` (`06a2a7c`). Vercel instant rollback restores it.
 3. **One batch at a time, then wait.** Release this batch alone and leave titles, copy and llms.txt untouched for four weeks so any change in AI or search behaviour can be attributed.
 4. **Get measurement before the next batch.** Search Console and Bing Webmaster Tools access (read-only is enough) plus the GA4 referral report for chatgpt.com, perplexity.ai, copilot.microsoft.com, gemini.google.com and claude.ai. Without it "what is special" stays an inference.
 5. **Allow this cloud environment to reach** `api.indexnow.org` and the Preview host so submission and Preview diffs can be run here.

@@ -10,10 +10,10 @@ R3 | `npm run build` on untouched `06a2a7c` | exit 0 | PASS
 R3 | `npm run build` on changed tree | exit 0 on second run; first run stopped on Next.js security notice | PASS
 R3 | `npx eslint` on 12 changed files | exit 0 | PASS
 R3 | `seo-snapshot.mjs compare local-base.json local-cand.json` | "Pages compared: 33", "Additions (16)", "Regressions (0)" | PASS (local)
-R3 | Changed build vs live | 19 pages identical; 13 city pages and /areas differ for lack of a database in the container | OPEN until Preview
+R3 | Changed build vs live (container, no database) | 19 pages identical; 13 city pages and /areas differed for lack of a database; settled by the Preview and production rows below | PASS
 R3 | `node scripts/check-secrets.mjs --staged origin/main` | "PASS: 15 changed file snapshot(s) scanned", tree `b069b7e692e2536a7d38bd6e49c415b8385d2065` | PASS
 R4 | Local server with both env vars set | `google-site-verification` and `msvalidate.01` tags render; unset, 0 tags | PASS (local)
-R4 | Production release | pushed to branch `legacyai/sleepy-keller-bciqt3`; not merged; Preview results are in the pull request | OPEN
+R4 | Production release | PR #33 merged by `CaptainPhantasy` 2026-12-16 2:40 PM as `9be8dd25eccb1ea758ef31dadd1b197285cb2d0c`; deployment `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck` READY, production, Git source `LegacyAI-FloydsLabs/PSILIVE` `main` | PASS
 R5 | Bing Places | no listing found; needs owner sign-in | OPEN
 R6 | Reddit | no PSI mention found; needs owner account | OPEN
 R7 | Listing research | 5 listings found, 4 with conflicts (LEDGER section 5) | OPEN
@@ -22,7 +22,7 @@ R9 | LEDGER section 6 | 8 items | PASS
 R3 | `git am production-06a2a7c-search-visibility.patch` on `06a2a7c` in this repository; `git rev-parse HEAD^{tree}` | `b069b7e692e2536a7d38bd6e49c415b8385d2065`, the tree the patch was prepared from | PASS
 R3 | `npx eslint` on the 5 code files changed after the patch; `npm run typecheck` | both exit 0 | PASS
 R3 | `next build --webpack` with the isolated test configuration | compiled, TypeScript finished, 38 of 38 pages generated, exit 0. Needed `NODE_OPTIONS=--max-old-space-size=8192` (type check ran out of memory at the default heap) and a second run (first run stopped on the Next.js security notice) | PASS
-R3 | Preview vs baseline | recorded in the pull request, because recording it here would change the commit being verified | see pull request
+R3 | `seo-snapshot.mjs compare` baseline vs Preview `dpl_8odnDWf5rU1HpAkAm4dLxvraxWu4` (head `df5a475`, Git source `LegacyAI-FloydsLabs/PSILIVE`) | "Pages compared: 33", "Additions (16)", "Regressions (0)", PASS | PASS
 R10 | `grep` for the old repository name in tracked files | only `docs/psi-idc-vercel-preview-2026-10-19.md`, a dated record; `scripts/verify-preview.mjs` holds `LegacyAI-FloydsLabs/PSILIVE`; `AGENTS.md` held no repository name, so one statement naming this repository was added | PASS
 R10 | `gh api repos/LegacyAI-FloydsLabs/PSILIVE` | `full_name` `LegacyAI-FloydsLabs/PSILIVE`, default branch `main`, not archived | PASS
 R10 | `node --test scripts/verify-preview.test.mjs` | 7 pass, 0 fail | PASS
@@ -31,3 +31,12 @@ R11 | Same, `source` `website` | HTTP 200; 3 captured messages, no second-opinio
 R11 | Same, `source` `video-review`, variable unset | HTTP 200; 3 captured messages; server log has 1 line "SECOND_OPINION_NOTIFY_EMAIL is unset or invalid" | PASS
 R11 | Review of the diff for email addresses | none added to source; `.env.example` holds the variable name with an empty value | PASS
 R11 | Delivery from Vercel to the real staff address | not tested: the variable is not set in Vercel yet and sending live notifications is outside this verification | OPEN until owner sets it
+R3 | `node scripts/verify-preview.mjs 33` on head `df5a475` | `ok: true`, no problems: GitGuardian Security Checks success, Vercel Preview Comments success, Vercel status success | PASS
+R3 | `seo-snapshot.mjs capture https://precisionsewerinspections.com` then `compare` with the baseline, after release | "Pages compared: 33", "Additions (16)", "Regressions (0)", PASS | PASS
+R4 | Live HTML of the home page | `data-dpl-id="dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck"` | PASS
+R4 | `curl` of the IndexNow key file on the live domain; `seo-snapshot.mjs bots` on production | 200; 15 of 15 ok | PASS
+R4 | Vercel runtime errors, 30 minutes after release | one group, the `pg` SSL-mode warning first seen 2026-10-25; nothing new | PASS
+R4 | Ownership tags on the live home page | 0 rendered; `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` are not set in Vercel | OPEN until owner sets them
+R4 | IndexNow submission | not sent: outside service, host not reachable from the cloud environment | OPEN
+R11 | Vercel environment variable names for the project | `SECOND_OPINION_NOTIFY_EMAIL` not present among 66 keys | OPEN until owner sets it
+R3 | Codex review on PR #33 | code review completed, no findings; security review still "running" at merge, never reported | NOT VERIFIED
