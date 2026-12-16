@@ -1,3 +1,4 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 import { Metadata } from 'next'
 import Header from '@/components/header'
@@ -6,12 +7,15 @@ import { Shield, Database, Share2, Lock, Clock, UserCheck, Mail } from 'lucide-r
 import { COMPANY_INFO } from '@/lib/constants'
 import { T } from '@/components/diversity/diversity-provider'
 
-export const metadata = pageMetadata("/privacy", "Privacy Policy", "Read how Precision Sewer Inspections collects and uses contact, booking and inspection information, and how to ask questions about your personal data.")
+const PAGE_TITLE = "Privacy Policy"
+const PAGE_DESCRIPTION = "Read how Precision Sewer Inspections collects and uses contact, booking and inspection information, and how to ask questions about your personal data."
+export const metadata = pageMetadata("/privacy", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen flex flex-col">
+      <PageSchema path="/privacy" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Privacy Policy" />
       <Header />
       <main className="flex-1">
         {/* Hero Section */}

@@ -1,3 +1,4 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
@@ -8,7 +9,9 @@ import { ArrowRight, BookOpen, Calendar, Clock } from 'lucide-react'
 import { COMPANY_INFO } from '@/lib/constants'
 import { T } from '@/components/diversity/diversity-provider'
 
-export const metadata = pageMetadata("/resources", "Sewer Camera Inspection Guides and Resources", "Read PSI guides to sewer camera inspections, visible pipe conditions, home buying and sewer maintenance. Learn what to ask before an inspection.")
+const PAGE_TITLE = "Sewer Camera Inspection Guides and Resources"
+const PAGE_DESCRIPTION = "Read PSI guides to sewer camera inspections, visible pipe conditions, home buying and sewer maintenance. Learn what to ask before an inspection."
+export const metadata = pageMetadata("/resources", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 export default function ResourcesPage() {
@@ -16,6 +19,7 @@ export default function ResourcesPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <PageSchema path="/resources" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Resources" />
       <Header />
       <main className="flex-1">
         {/* Hero */}

@@ -1,11 +1,16 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 
-export const metadata = pageMetadata(
-  '/locating',
-  'Private Utility and Sewer Line Locating',
-  'Locate suitable private utilities and accessible sewer or drain lines with PSI. Discuss access, traceability and the limits of a locate before scheduling.',
-)
+const PAGE_TITLE = 'Private Utility and Sewer Line Locating'
+const PAGE_DESCRIPTION = 'Locate suitable private utilities and accessible sewer or drain lines with PSI. Discuss access, traceability and the limits of a locate before scheduling.'
+
+export const metadata = pageMetadata('/locating', PAGE_TITLE, PAGE_DESCRIPTION)
 
 export default function LocatingLayout({ children }: { children: React.ReactNode }) {
-  return children
+  return (
+    <>
+      <PageSchema path="/locating" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Utility Locating" />
+      {children}
+    </>
+  )
 }

@@ -1,3 +1,4 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 import { Metadata } from 'next'
 import Header from '@/components/header'
@@ -6,12 +7,15 @@ import { Mail, Phone, Clock, FileText, Shield, AlertTriangle, CreditCard, Camera
 import { COMPANY_INFO } from '@/lib/constants'
 import { T } from '@/components/diversity/diversity-provider'
 
-export const metadata = pageMetadata("/support", "Inspection Reports and Customer Support", "Get help with a PSI sewer inspection, report or appointment. Contact Precision Sewer Inspections at (317) 620-3858 or booking@precisionsewerinspections.com.")
+const PAGE_TITLE = "Inspection Reports and Customer Support"
+const PAGE_DESCRIPTION = "Get help with a PSI sewer inspection, report or appointment. Contact Precision Sewer Inspections at (317) 620-3858 or booking@precisionsewerinspections.com."
+export const metadata = pageMetadata("/support", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 export default function SupportPage() {
   return (
     <div className="min-h-screen flex flex-col">
+      <PageSchema path="/support" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Support" />
       <Header />
       <main className="flex-1">
         {/* Hero Section */}
