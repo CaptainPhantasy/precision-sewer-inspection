@@ -1,5 +1,7 @@
 'use client'
 
+import { recordConfirmation } from '@/lib/inspection-events'
+
 import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -55,6 +57,7 @@ function BookingSuccessContent() {
 
         const data = await response.json()
         setConfirmation(data)
+        if (response.ok) void recordConfirmation(sessionId, data)
 
         if (!data.success) {
           setError(data.error || 'Failed to confirm booking')

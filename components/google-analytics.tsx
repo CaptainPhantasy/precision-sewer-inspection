@@ -1,10 +1,17 @@
 'use client'
 
+import { onPhoneTap } from '@/lib/inspection-events'
+
 import { useEffect } from 'react'
 import { GoogleAnalytics as NextGoogleAnalytics } from '@next/third-parties/google'
 import { GA_MEASUREMENT_ID, isAnalyticsEnabled } from '@/lib/analytics'
 
 export default function GoogleAnalytics() {
+  useEffect(() => {
+    document.addEventListener('click', onPhoneTap, true)
+    return () => document.removeEventListener('click', onPhoneTap, true)
+  }, [])
+
   // Enable Enhanced Conversions on the GA config
   useEffect(() => {
     if (!isAnalyticsEnabled()) return

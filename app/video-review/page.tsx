@@ -1,5 +1,7 @@
 'use client'
 
+import { recordAction } from '@/lib/inspection-events'
+
 import { useState } from 'react'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
@@ -58,6 +60,7 @@ export default function VideoReviewPage() {
       })
 
       if (response.ok) {
+        recordAction('video_review_request')
         markConverted()
         setIsSubmitted(true)
         toast.success('Video review request submitted!')
