@@ -2,7 +2,7 @@
 
 import { recordAction } from '@/lib/inspection-events'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Send, Loader2, CheckCircle, AlertCircle, CreditCard, Tag, Calendar, Clock, ChevronRight, ArrowLeft, User, MapPin, FileText, Edit2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getPromoDiscount } from '@/components/promo-banner'
@@ -78,6 +78,7 @@ function getOrdinalSuffix(day: number) {
 }
 
 export default function ContactForm() {
+  const started = useRef(false)
   const [currentStep, setCurrentStep] = useState<Step>('job-details')
   const [formData, setFormData] = useState({
     serviceType: 'sewer-inspection',
@@ -236,7 +237,10 @@ export default function ContactForm() {
 
   const handleSlotSelect = (slot: TimeSlot) => {
     if (!slot.available) return
-    if (!formData.selectedTimeSlot) recordAction('booking_start')
+    if (!started.current) {
+      started.current = true
+      recordAction('booking_start')
+    }
     setFormData(prev => ({ ...prev, selectedTimeSlot: slot }))
   }
 

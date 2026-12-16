@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from './constants'
 import { sendGAEvent } from '@next/third-parties/google'
 import { isAnalyticsEnabled } from './analytics'
 
@@ -17,9 +18,10 @@ export function recordAction(action: Action) {
 }
 
 export function onPhoneTap(event: MouseEvent) {
-  if (event.target instanceof Element && event.target.closest('a[href^="tel:" i]')) {
-    recordAction('phone_click')
-  }
+  if (/^\/(admin|technician)(\/|$)/.test(window.location.pathname)) return
+  if (!(event.target instanceof Element)) return
+  const phone = event.target.closest('a[href^="tel:" i]')?.getAttribute('href')
+  if (phone?.replace(/\D/g, '').replace(/^1/, '') === COMPANY_INFO.phoneRaw) recordAction('phone_click')
 }
 
 const seen = new Set<string>()
@@ -31,7 +33,9 @@ export async function recordConfirmation(id: string, result: {
 }) {
   if (!id || !isAnalyticsEnabled() || result?.success !== true) return
   const booked = result.reason === 'confirmed' && result.calendarBooked === true
-  if (!booked && result.reason !== 'no_appointment') return
+  // The API verifies payment before returning either scheduling failure.
+  const paidOnly = result.reason === 'no_appointment' || result.reason === 'conflict' || result.reason === 'expired'
+  if (!booked && !paidOnly) return
   try {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
