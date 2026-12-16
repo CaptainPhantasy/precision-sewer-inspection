@@ -9,6 +9,7 @@ import { T } from '@/components/diversity/diversity-provider'
 import { SERVICE_OPTIONS } from '@/lib/checkout-pricing'
 import { businessSchema, inspectionOffers, jsonLd, BUSINESS_ID } from '@/lib/schema/business'
 import { SITE_URL } from '@/lib/service-areas'
+import StructuredData from '@/components/structured-data'
 
 const STANDARD_PRICE = SERVICE_OPTIONS[0].amountCents / 100
 
@@ -77,6 +78,7 @@ export const metadata = pageMetadata('/pricing', 'Sewer Inspection Pricing', `In
 export default function PricingPage() {
   return (
     <div className="min-h-screen flex flex-col">
+      <StructuredData type="BreadcrumbList" breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Pricing', url: '/pricing' }]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([
         businessSchema(),
         {

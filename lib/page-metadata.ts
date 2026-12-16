@@ -24,7 +24,7 @@ export function pageMetadata(path: string, title: string, description: string): 
       type: 'website',
       locale: 'en_US',
       siteName: 'Precision Sewer Inspections',
-      images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: 'Precision Sewer Inspections' }],
+      images: [{ url: `${SITE_URL}/og-image.png`, width: 1024, height: 1024, alt: 'Precision Sewer Inspections' }],
     },
     twitter: {
       card: 'summary_large_image',

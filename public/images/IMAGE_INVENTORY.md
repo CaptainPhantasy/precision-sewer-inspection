@@ -92,7 +92,7 @@ All 10 professional images have been successfully acquired and saved for the Pre
 - **Aspect Ratio:** 3:4 (portrait)
 - **Description:** Professional portrait of female sewer inspection technician
 - **Source:** AI Generated (Ideogram)
-- **Use Case:** Team section, about page
+- **Status:** Removed from `public/` on 2026-12-16 (owner instruction: the person shown is not an employee). No page used it. The original is kept, unserved, at `_quarantine/2026-12-16-image-originals/public__images__tech_female.png`.
 
 ---
 

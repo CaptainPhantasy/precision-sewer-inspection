@@ -101,6 +101,7 @@ export default function ServicesPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StructuredData type="Service" />
+      <StructuredData type="BreadcrumbList" breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Services', url: '/services' }]} />
       <Header />
       <main className="flex-1">
         {/* Hero */}

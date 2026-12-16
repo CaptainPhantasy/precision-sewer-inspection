@@ -3,11 +3,14 @@ import Link from 'next/link'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
 import StructuredData from '@/components/structured-data'
+import PageSchema from '@/components/page-schema'
 import { T } from '@/components/diversity/diversity-provider'
 import FindingsExplained from '@/components/findings-explained'
 import { IDC_URL, INSPECTION_SERVICE_FAQ, CLEANING_FAQ } from '@/lib/inspection-and-service'
 
-export const metadata = pageMetadata("/inspection-and-service", "PSI Inspections and Indiana Drain Company Services", "Understand how PSI and its sister company, Indiana Drain Company, work together. Independent findings come first; repair guidance is available when you ask.")
+const PAGE_TITLE = "PSI Inspections and Indiana Drain Company Services"
+const PAGE_DESCRIPTION = "Understand how PSI and its sister company, Indiana Drain Company, work together. Independent findings come first; repair guidance is available when you ask."
+export const metadata = pageMetadata("/inspection-and-service", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 const questions = [
@@ -24,6 +27,7 @@ export default function InspectionAndServicePage() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <StructuredData type="FAQPage" faqs={questions} />
+      <PageSchema path="/inspection-and-service" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Inspections and Service" />
       <main className="flex-1">
         <section className="bg-primary-900 text-white py-16 md:py-24">
           <div className="max-w-4xl mx-auto px-4 sm:px-6">

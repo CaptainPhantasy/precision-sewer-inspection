@@ -138,6 +138,7 @@ export default function RealtorsPage() {
     <div className="min-h-screen flex flex-col">
       <StructuredData type="LocalBusiness" />
       <StructuredData type="FAQPage" faqs={REALTOR_FAQS} />
+      <StructuredData type="BreadcrumbList" breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Realtors', url: '/realtors' }]} />
       <Header />
       <main className="flex-1">
         {/* 1. Hero */}
