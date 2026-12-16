@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
 const execFileAsync = promisify(execFile);
-const repository = 'CaptainPhantasy/precision-sewer-inspection';
+const repository = 'LegacyAI-FloydsLabs/PSILIVE';
 const shaPattern = /^[a-f0-9]{40}$/i;
 const label = (value) => typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0,160)

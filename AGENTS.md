@@ -4,6 +4,12 @@ These requirements apply to every assistant working in this repository. They
 record the owner's instruction after PR #13 was reported ready while its
 GitGuardian check was failing.
 
+This repository, `LegacyAI-FloydsLabs/PSILIVE`, is production: Vercel project
+`precision_sewer_inspection_website` deploys its `main` branch to
+precisionsewerinspections.com. It was transferred from
+`CaptainPhantasy/precision-sewer-inspection`, which is no longer the source.
+Read `SSOT.md` at the start of every session.
+
 ## Before publishing any Git objects or updating a remote branch
 
 1. Inspect the exact diff and preserve unrelated work. Never stage private

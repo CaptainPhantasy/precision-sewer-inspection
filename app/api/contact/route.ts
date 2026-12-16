@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { sendAdminNotification, sendNotificationEmail, getBookingConfirmationEmail } from '@/lib/notifications'
+import { sendAdminNotification, sendNotificationEmail, getBookingConfirmationEmail, getSecondOpinionNotifyEmail } from '@/lib/notifications'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,6 +61,28 @@ export async function POST(request: NextRequest) {
       )
     } catch (emailError) {
       console.error('Failed to send admin email notification:', emailError)
+    }
+
+    // Second-opinion (video review) requests also go, as a separate message, to
+    // the staff address configured in SECOND_OPINION_NOTIFY_EMAIL.
+    if (source === 'video-review') {
+      const secondOpinionEmail = getSecondOpinionNotifyEmail()
+      if (!secondOpinionEmail) {
+        console.error('SECOND_OPINION_NOTIFY_EMAIL is unset or invalid; second-opinion staff copy was not sent.')
+      } else {
+        try {
+          const result = await sendNotificationEmail({
+            recipientEmail: secondOpinionEmail,
+            subject: `Second-Opinion Video Review Request from ${name ?? 'Website Visitor'}`,
+            htmlContent: htmlBody,
+          })
+          if (!result.success) {
+            console.error('Failed to send second-opinion staff copy:', result.error)
+          }
+        } catch (emailError) {
+          console.error('Failed to send second-opinion staff copy:', emailError)
+        }
+      }
     }
 
     // Send booking confirmation to the customer

@@ -3,6 +3,7 @@
 
 import nodemailer, { type Transporter } from "nodemailer";
 import { getSiteUrl } from "./site-url";
+import { z } from "zod";
 import { getEmailDeliveryConfig, type EmailDeliveryConfig } from "./test-email-config";
 
 // Admin email recipients
@@ -99,6 +100,19 @@ export async function sendAdminNotification(
     success: results.every((result) => result.success),
     results,
   };
+}
+
+/**
+ * Staff address that receives a separate copy of second-opinion (video review)
+ * requests. It is configured only through SECOND_OPINION_NOTIFY_EMAIL; no
+ * address is kept in source. Returns null when unset or not one valid address.
+ */
+export function getSecondOpinionNotifyEmail(
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const value = env.SECOND_OPINION_NOTIFY_EMAIL?.trim();
+  if (!value) return null;
+  return z.string().email().safeParse(value).success ? value : null;
 }
 
 // Email templates
