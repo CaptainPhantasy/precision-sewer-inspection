@@ -1,3 +1,4 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
@@ -8,7 +9,9 @@ import { Phone, Mail, MapPin, Clock, Shield, Video, CheckCircle } from 'lucide-r
 import { COMPANY_INFO } from '@/lib/constants'
 import { T } from '@/components/diversity/diversity-provider'
 
-export const metadata = pageMetadata("/contact", "Book a Sewer Camera Inspection", "Choose an inspection, review available appointments and provide property and contact details. Call PSI at (317) 620-3858 with questions about access or scope.")
+const PAGE_TITLE = "Book a Sewer Camera Inspection"
+const PAGE_DESCRIPTION = "Choose an inspection, review available appointments and provide property and contact details. Call PSI at (317) 620-3858 with questions about access or scope."
+export const metadata = pageMetadata("/contact", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 const benefits = [
@@ -21,6 +24,7 @@ const benefits = [
 export default function ContactPage() {
   return (
     <div className="min-h-screen flex flex-col">
+      <PageSchema path="/contact" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="Book an Inspection" />
       <Header />
       <main className="flex-1">
         {/* Hero */}

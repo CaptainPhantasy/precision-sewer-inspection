@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
+import PageSchema from '@/components/page-schema'
 import { Phone, ArrowRight, CheckCircle2 } from 'lucide-react'
 import content from '@/lib/contractors-content.json'
 import { COMPANY_INFO } from '@/lib/constants'
@@ -76,6 +77,7 @@ function OfficialProjectResources() {
 export default function ContractorsPage() {
   const [hero, ...sections] = content
   return <div className="min-h-screen flex flex-col">
+    <PageSchema path={pagePath} title={title} description={description} crumb="Contractor Lateral Lining Inspections" />
     <Header />
     <main className="flex-1">
       <section className="bg-slate-950 text-white">

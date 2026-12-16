@@ -1,3 +1,4 @@
+import PageSchema from '@/components/page-schema'
 import { pageMetadata } from '@/lib/page-metadata'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
@@ -6,7 +7,9 @@ import Link from 'next/link'
 import { ArrowRight, Shield, Award, Heart, Eye, Zap, Users, Check } from 'lucide-react'
 import { T } from '@/components/diversity/diversity-provider'
 
-export const metadata = pageMetadata("/about", "About PSI: Independent Sewer Inspection Findings", "Meet Precision Sewer Inspections in Central Indiana. Learn how PSI documents visible conditions and explains its relationship with Indiana Drain Company.")
+const PAGE_TITLE = "About PSI: Independent Sewer Inspection Findings"
+const PAGE_DESCRIPTION = "Meet Precision Sewer Inspections in Central Indiana. Learn how PSI documents visible conditions and explains its relationship with Indiana Drain Company."
+export const metadata = pageMetadata("/about", PAGE_TITLE, PAGE_DESCRIPTION)
 
 
 const values = [
@@ -19,6 +22,7 @@ const values = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col">
+      <PageSchema path="/about" title={PAGE_TITLE} description={PAGE_DESCRIPTION} crumb="About" />
       <Header />
       <main className="flex-1">
         {/* Hero */}

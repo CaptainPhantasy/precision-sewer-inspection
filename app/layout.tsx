@@ -71,10 +71,11 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: SITE_URL,
     },
+    // Search Console and Bing Webmaster Tools ownership tags. Nothing is
+    // rendered until the matching environment variable is set.
     verification: {
-      // Add these when you have them
-      // google: 'your-google-verification-code',
-      // bing: 'your-bing-verification-code',
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION ? { other: { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } } : {}),
     },
     category: 'Home Services',
   }
