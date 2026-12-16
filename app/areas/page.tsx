@@ -64,6 +64,7 @@ export default async function ServiceAreasPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StructuredData type="LocalBusiness" />
+      <StructuredData type="BreadcrumbList" breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Service Areas', url: '/areas' }]} />
       <Header />
       <main className="flex-1">
         {/* Hero */}

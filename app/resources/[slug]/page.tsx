@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { getAllPosts, getPostBySlug, markdownToHtml } from '@/lib/blog'
 import { ArrowLeft, Calendar, Clock, User, ArrowRight } from 'lucide-react'
 import { COMPANY_INFO } from '@/lib/constants'
+import StructuredData from '@/components/structured-data'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -72,6 +73,14 @@ export default async function BlogPostPage({ params }: Props) {
           },
         ],
       })} />
+      <StructuredData
+        type="BreadcrumbList"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Resources', url: '/resources' },
+          { name: post.title, url: `/resources/${post.slug}` },
+        ]}
+      />
       <main className="flex-1">
         {/* Breadcrumb */}
         <div className="bg-gray-50 border-b border-gray-200">

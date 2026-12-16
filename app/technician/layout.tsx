@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     template: "%s | PSI Field App",
   },
   description: "Field technician mobile app for sewer scope inspections",
+  robots: { index: false, follow: false },
   manifest: "/technician-manifest.json",
   appleWebApp: {
     capable: true,

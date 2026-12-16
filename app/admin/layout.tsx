@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     template: "%s | PSI Admin",
   },
   description: "Admin dashboard for reviewing and approving sewer inspections",
+  robots: { index: false, follow: false },
 };
 
 export default function AdminLayout({
