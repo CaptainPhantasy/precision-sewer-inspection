@@ -84,7 +84,7 @@ All 10 professional images have been successfully acquired and saved for the Pre
 - **Aspect Ratio:** 3:4 (portrait)
 - **Description:** Professional portrait of male sewer inspection technician
 - **Source:** AI Generated (Ideogram)
-- **Use Case:** Team section, about page
+- **Status:** Removed from `public/` on 2026-12-16. No page used it, the person is AI-generated, and the shirt reads "Precision Sewer Inspection" without the final S. The original is kept, unserved, at `_quarantine/2026-12-16-image-originals/public__images__tech_male.png`.
 
 ### 10. Female Technician Portrait
 - **Filename:** `tech_female.png`
@@ -92,7 +92,7 @@ All 10 professional images have been successfully acquired and saved for the Pre
 - **Aspect Ratio:** 3:4 (portrait)
 - **Description:** Professional portrait of female sewer inspection technician
 - **Source:** AI Generated (Ideogram)
-- **Status:** Removed from `public/` on 2026-12-16 (owner instruction: the person shown is not an employee). No page used it. The original is kept, unserved, at `_quarantine/2026-12-16-image-originals/public__images__tech_female.png`.
+- **Status:** Removed from `public/` on 2026-12-16 (owner instruction: the person shown is not an employee, and the shirt reads "Precision Sewer Inspection" without the final S). No page used it. The original is kept, unserved, at `_quarantine/2026-12-16-image-originals/public__images__tech_female.png`.
 
 ---
 

@@ -6,4 +6,6 @@ Why: the copies in `public/` (all but `tech_female.png`, see below) were recompr
 
 `public/images/tech_female.png` is the exception: it was not recompressed but removed from `public/` on 2026-12-16, because the owner stated the person shown is not an employee and no page used the image. Its original is kept here; do not copy it back without the owner's instruction.
 
+`public/images/tech_male.png` was removed the same day for the same reasons: unused, AI-generated, and the shirt logo reads "Precision Sewer Inspection" without the final S (the woman's portrait has the same error). Its original is kept here.
+
 Nothing in this folder is served by the site.
