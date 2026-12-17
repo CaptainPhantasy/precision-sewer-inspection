@@ -33,6 +33,8 @@ interface NotificationEmailParams {
   subject: string;
   htmlContent: string;
   textContent?: string;
+  /** Where a reply goes. Ignored unless it is one valid address. */
+  replyTo?: string;
 }
 
 /** Send notification email, restricting every recipient when test mode is active. */
@@ -46,6 +48,10 @@ export async function sendNotificationEmail(
 
     const fromAddress =
       process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@precisionsewerinspections.com";
+    const replyTo =
+      params.replyTo && z.string().email().safeParse(params.replyTo).success
+        ? params.replyTo
+        : undefined;
 
     await transporter.sendMail({
       from: `"Precision Sewer Inspections" <${fromAddress}>`,
@@ -55,6 +61,7 @@ export async function sendNotificationEmail(
       subject: config.testRecipient ? `[PSI TEST] ${params.subject}` : params.subject,
       html: params.htmlContent,
       text: params.textContent || undefined,
+      ...(replyTo ? { replyTo } : {}),
     });
 
     return { success: true };
@@ -103,16 +110,32 @@ export async function sendAdminNotification(
 }
 
 /**
- * Staff address that receives a separate copy of second-opinion (video review)
- * requests. It is configured only through SECOND_OPINION_NOTIFY_EMAIL; no
- * address is kept in source. Returns null when unset or not one valid address.
+ * Staff addresses that get their own copy of second-opinion (video review)
+ * requests. Configured only through SECOND_OPINION_NOTIFY_EMAIL; no address is
+ * kept in source. The value is one address or several separated by commas.
+ * Each address gets its own message, so the customer never sees them and the
+ * staff recipients are not shown to one another. `invalid` counts entries that
+ * are not valid addresses; they are skipped.
  */
-export function getSecondOpinionNotifyEmail(
+export function getSecondOpinionNotifyEmails(
   env: Record<string, string | undefined> = process.env
-): string | null {
-  const value = env.SECOND_OPINION_NOTIFY_EMAIL?.trim();
-  if (!value) return null;
-  return z.string().email().safeParse(value).success ? value : null;
+): { emails: string[]; invalid: number } {
+  const entries = (env.SECOND_OPINION_NOTIFY_EMAIL ?? "")
+    .split(/[,;]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const emails: string[] = [];
+  const seen = new Set<string>();
+  let invalid = 0;
+  for (const entry of entries) {
+    if (!z.string().email().safeParse(entry).success) {
+      invalid += 1;
+    } else if (!seen.has(entry.toLowerCase())) {
+      seen.add(entry.toLowerCase());
+      emails.push(entry);
+    }
+  }
+  return { emails, invalid };
 }
 
 // Email templates

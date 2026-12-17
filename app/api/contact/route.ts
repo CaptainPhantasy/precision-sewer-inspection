@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { sendAdminNotification, sendNotificationEmail, getBookingConfirmationEmail, getSecondOpinionNotifyEmail } from '@/lib/notifications'
+import { sendAdminNotification, sendNotificationEmail, getBookingConfirmationEmail, getSecondOpinionNotifyEmails } from '@/lib/notifications'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,26 +63,32 @@ export async function POST(request: NextRequest) {
       console.error('Failed to send admin email notification:', emailError)
     }
 
-    // Second-opinion (video review) requests also go, as a separate message, to
-    // the staff address configured in SECOND_OPINION_NOTIFY_EMAIL.
+    // Second-opinion (video review) requests also go to each staff address in
+    // SECOND_OPINION_NOTIFY_EMAIL, one separate message per address. The customer
+    // is never a recipient of these, so the addresses stay private; Reply on a
+    // staff copy goes to the customer.
     if (source === 'video-review') {
-      const secondOpinionEmail = getSecondOpinionNotifyEmail()
-      if (!secondOpinionEmail) {
+      const { emails: secondOpinionEmails, invalid } = getSecondOpinionNotifyEmails()
+      if (invalid > 0) {
+        console.error(`SECOND_OPINION_NOTIFY_EMAIL has ${invalid} invalid entr${invalid === 1 ? 'y' : 'ies'}; skipped.`)
+      }
+      if (secondOpinionEmails.length === 0) {
         console.error('SECOND_OPINION_NOTIFY_EMAIL is unset or invalid; second-opinion staff copy was not sent.')
-      } else {
-        try {
-          const result = await sendNotificationEmail({
-            recipientEmail: secondOpinionEmail,
+      }
+      const results = await Promise.allSettled(
+        secondOpinionEmails.map((recipientEmail) =>
+          sendNotificationEmail({
+            recipientEmail,
             subject: `Second-Opinion Video Review Request from ${name ?? 'Website Visitor'}`,
             htmlContent: htmlBody,
+            replyTo: typeof email === 'string' ? email.trim() : undefined,
           })
-          if (!result.success) {
-            console.error('Failed to send second-opinion staff copy:', result.error)
-          }
-        } catch (emailError) {
-          console.error('Failed to send second-opinion staff copy:', emailError)
-        }
-      }
+        )
+      )
+      results.forEach((result, index) => {
+        const error = result.status === 'rejected' ? result.reason : result.value.success ? null : result.value.error
+        if (error) console.error(`Failed to send second-opinion staff copy ${index + 1} of ${results.length}:`, error)
+      })
     }
 
     // Send booking confirmation to the customer

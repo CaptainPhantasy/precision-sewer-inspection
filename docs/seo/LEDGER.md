@@ -55,7 +55,7 @@ Verification of the batch:
 | # | Change | Why | Receipt |
 | --- | --- | --- | --- |
 | C5 | `scripts/verify-preview.mjs` checks `LegacyAI-FloydsLabs/PSILIVE`; `AGENTS.md` names this repository as production; `SSOT.md` added | The old repository name no longer resolves to the source of production | EVIDENCE R10 |
-| C6 | Second-opinion requests (`source` `video-review` in `app/api/contact/route.ts`) send one extra staff message to the address in `SECOND_OPINION_NOTIFY_EMAIL`. No address is in source. Unset or invalid: the request still succeeds, the regular admin and customer messages still go out, and the server log says the copy was skipped | Owner instruction 2026-12-16 | EVIDENCE R11 |
+| C6 | Second-opinion requests (`source` `video-review` in `app/api/contact/route.ts`) send one extra staff message to each address in `SECOND_OPINION_NOTIFY_EMAIL` (comma-separated; one message per address, Reply-To set to the customer, customer never a recipient; changed 2026-12-17). No address is in source. Unset or invalid: the request still succeeds, the regular admin and customer messages still go out, and the server log says the copy was skipped | Owner instructions 2026-12-16 and 2026-12-17 | EVIDENCE R11 |
 
 Neither change touches a page, tag, heading, link, JSON-LD block or crawler file.
 
@@ -65,7 +65,7 @@ Neither change touches a page, tag, heading, link, JSON-LD block or crawler file
 | --- | --- | --- | --- |
 | O1 | Done 2026-12-16: PR #33 merged by the owner and released | | EVIDENCE R4 |
 | O1b | Decide whether to send the IndexNow submission (`node scripts/indexnow-submit.mjs`) | It posts the site's URLs to an outside service; `api.indexnow.org` is not reachable from the cloud environment | Key file is live (200) |
-| O1a | Add `SECOND_OPINION_NOTIFY_EMAIL` in Vercel (Project `precision_sewer_inspection_website`, Settings, Environment Variables; Production and Preview) and redeploy | The address is the owner's to choose and must not be in source | `SSOT.md`, section Configuration |
+| O1a | Add `SECOND_OPINION_NOTIFY_EMAIL` in Vercel (Project `precision_sewer_inspection_website`, Settings, Environment Variables; Production and Preview) with the staff addresses separated by a comma, and redeploy | The addresses are the owner's to choose and must not be in source | `SSOT.md`, section Configuration |
 | O2 | Bing Places listing (Bing Maps) | Needs your Microsoft sign-in and Bing's ownership check | Section 5 |
 | O3 | Bing Webmaster Tools | Same account; import from Search Console verifies in one step | Section 5 |
 | O4 | Fix the listings that contradict the site | Each needs the listing owner's login | Section 5 |

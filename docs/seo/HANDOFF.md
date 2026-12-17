@@ -29,18 +29,17 @@ Push branches and open pull requests to `main`. No permission to merge, to chang
 `EVIDENCE.md`; `baseline-2026-12-17.json`; PRs #33, #35, #36.
 
 ## Remaining work
-- R4: set the two ownership variables once the codes exist; send the IndexNow submission.
-- R11: set `SECOND_OPINION_NOTIFY_EMAIL` in Vercel and confirm one real delivery.
+- R4: set the two ownership variables once the codes exist. (IndexNow submission sent 2026-12-17.)
+- R11: set `SECOND_OPINION_NOTIFY_EMAIL` in Vercel to the two staff Gmail addresses (comma-separated) and confirm one real delivery to each.
 - R5 Bing Places, R6 Reddit, R7 listing corrections.
 - Next.js 16.5.2 upgrade and triage of the critical and high `npm audit` findings, in its own pull request.
 
 ## Blockers
 - EXTERNAL_AUTHORITY: owner sets the three variables in Vercel (R4, R11).
 - EXTERNAL_AUTHORITY: owner sign-ins for Bing Places, Bing Webmaster Tools, listings, Reddit (R5 to R7).
-- MISSING_ACCESS: `api.indexnow.org` is not reachable from the cloud environment (R4).
 
 ## Next action
-Assistant: Next.js 16.5.2 upgrade and audit triage in its own pull request, when the owner asks. Owner: add the three Vercel variables; run the IndexNow submission or allow `api.indexnow.org`.
+Assistant: Next.js 16.5.2 upgrade and audit triage in its own pull request (in progress 2026-12-17). Owner: supply the two staff Gmail addresses for `SECOND_OPINION_NOTIFY_EMAIL` and the two ownership codes.
 
 ## What could not be verified
 - Why AI assistants recommend the site (no referral or citation data reachable).
@@ -51,4 +50,4 @@ Assistant: Next.js 16.5.2 upgrade and audit triage in its own pull request, when
 - Each pictured person's permission (owner's responsibility; the owner merged PR #36).
 - Fleet room briefing on `inference` (not reachable from this cloud container).
 
-Completion decision: NOT COMPLETE. R1, R2, R3, R8, R9, R10 pass (R1 and R3 re-run after PRs #35 and #36). R4 passes for the release itself with the ownership tags and IndexNow submission open. R11 passes in test and is open for live delivery. R5 to R7 are open.
+Completion decision: NOT COMPLETE. R1, R2, R3, R8, R9, R10 pass (R1 and R3 re-run after PRs #35 and #36). R4 passes for the release itself with the ownership tags open; the IndexNow submission was sent 2026-12-17. R11 passes in test and is open for live delivery. R5 to R7 are open.
