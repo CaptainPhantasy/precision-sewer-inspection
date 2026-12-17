@@ -3,6 +3,7 @@ import { pageMetadata } from '@/lib/page-metadata'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
 import AIChat from '@/components/ai-chat'
+import TeamSection from '@/components/team-section'
 import Link from 'next/link'
 import { ArrowRight, Shield, Award, Heart, Eye, Zap, Users, Check } from 'lucide-react'
 import { T } from '@/components/diversity/diversity-provider'
@@ -105,6 +106,8 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
+
+        <TeamSection />
 
         {/* Trust row */}
         <section className="section-padding bg-primary-900 text-white">

@@ -110,7 +110,7 @@ export default function ServiceAreaHero({
             <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
               <Image
                 src="/images/tech_hero.jpg"
-                alt={t('Sewer camera inspection')}
+                alt={t('Ryan feeds a sewer inspection camera cable into an outdoor cleanout beside a red reel and monitor.')}
                 fill
                 className="object-cover"
                 priority

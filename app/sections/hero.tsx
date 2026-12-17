@@ -89,7 +89,7 @@ export default function HeroSection() {
             <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '400px', borderRadius: '16px', overflow: 'hidden' }}>
               <Image
                 src="/images/tech_hero.jpg"
-                alt="Sewer camera inspection"
+                alt="Ryan feeds a sewer inspection camera cable into an outdoor cleanout beside a red reel and monitor."
                 fill
                 className="object-cover"
                 priority
