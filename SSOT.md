@@ -34,7 +34,7 @@ Next.js 16.4.3 (App Router, webpack build), React 19, Prisma 7 with PostgreSQL, 
 
 | Variable | Effect when set | When unset |
 | --- | --- | --- |
-| `SECOND_OPINION_NOTIFY_EMAIL` | Each second-opinion request (`source` `video-review` in `app/api/contact/route.ts`) sends one extra staff message to this single address | Request succeeds; regular admin and customer messages still go out; server log records that the copy was skipped |
+| `SECOND_OPINION_NOTIFY_EMAIL` | Each second-opinion request (`source` `video-review` in `app/api/contact/route.ts`) sends one extra staff message to each address in this value (one address, or several separated by commas). Each address gets its own message; the customer is never a recipient and never sees them. Reply on a staff copy goes to the customer | Request succeeds; regular admin and customer messages still go out; server log records that the copy was skipped |
 | `GOOGLE_SITE_VERIFICATION` | Renders the Search Console ownership tag | No tag |
 | `BING_SITE_VERIFICATION` | Renders the Bing Webmaster Tools ownership tag | No tag |
 
@@ -65,12 +65,12 @@ Requirements, ledger, evidence and handoff: `docs/seo/`. Baseline: `docs/seo/bas
 - In this cloud container (Node 22) `next build` ran out of memory in its type-check step at the default heap size; it passed with `NODE_OPTIONS=--max-old-space-size=8192`. Vercel builds on Node 24.
 - `npm audit` on 2026-12-16 reported 22 findings (1 critical, 4 high, 16 moderate, 1 low). The seven Next.js ones are moderate and fixed in 16.5.2; the critical and high ones are in other packages and have not been triaged.
 - The Codex security review on PR #33 never reported a result before the merge. On PRs #35 and #36 it showed "completed" with no findings value, and neither review covered the last commit of its pull request.
-- `api.indexnow.org` is not reachable from the cloud environment, so the IndexNow submission has not been sent.
 - `scripts/verify-preview.mjs` still defaults to pull request 13 when no number is given.
 - `docs/psi-idc-vercel-preview-2026-10-19.md` is a dated record and keeps the repository names of its day.
 
 ## Changelog (US Eastern, Indianapolis)
 
+- 2026-12-17 9:25 AM EST: `SECOND_OPINION_NOTIFY_EMAIL` now accepts several comma-separated addresses, one private message each, with Reply-To set to the customer (owner instruction: copies to two staff Gmail addresses that the customer does not see unless staff reply from them). IndexNow submission sent: 33 URLs, response 202.
 - 2026-12-17 8:45 AM EST: Recorded the releases of PR #35 and PR #36: `main` at `4ce731a`, production deployment `dpl_F1XZi65CT1ghahVUeVfjBKSg2sq2`, new rollback target, corrected domain row (duplicate hosts now redirect), release table, owner decisions on people and partners, baseline replaced by `baseline-2026-12-17.json`.
 - 2026-12-16 3:05 PM EST: Recorded the release of PR #33: `main` at `9be8dd2`, production deployment `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck`, new rollback target, the three variables unset in Vercel, audit findings and the unreported Codex security review.
 - 2026-12-16 1:40 PM EST: File created. Repository recorded as production; old repository name replaced in `scripts/verify-preview.mjs` and stated in `AGENTS.md`; `SECOND_OPINION_NOTIFY_EMAIL` added; search-visibility documents copied to `docs/seo/`.
