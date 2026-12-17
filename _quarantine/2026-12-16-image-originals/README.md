@@ -8,4 +8,6 @@ Why: the copies in `public/` (all but `tech_female.png`, see below) were recompr
 
 `public/images/tech_male.png` was removed the same day for the same reasons: unused, AI-generated, and the shirt logo reads "Precision Sewer Inspection" without the final S (the woman's portrait has the same error). Its original is kept here.
 
+On 2026-12-17 `public/images/tech_hero.jpg` was replaced with an owner-supplied photo of Ryan; `public__images__tech_hero.jpg` here is the earlier hero image and should not be copied back.
+
 Nothing in this folder is served by the site.

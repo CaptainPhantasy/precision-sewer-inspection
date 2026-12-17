@@ -139,3 +139,14 @@ Images selected and generated to reflect:
 - ✓ Suitable for B2B and B2C audiences
 - ✓ Central Indiana market positioning
 
+
+---
+
+## Added 2026-12-17 (owner-supplied team images)
+
+Supplied by the owner in `PSI-Website-Team.zip`. The owner's note describes them as AI-assisted likenesses of the real people named, and all lettering reads "Precision Sewer Inspections".
+
+- `tech_hero.jpg` — 2400x1600, 3:2. Ryan feeding a sewer inspection camera cable into an outdoor cleanout beside a red reel and monitor. Replaces the earlier hero photo (kept at `_quarantine/2026-12-16-image-originals/public__images__tech_hero.jpg`). Used on the home page, the services page and service-area pages.
+- `team/ryan.webp` — 900x1200, 3:4. Cropped from the same source as `tech_hero.jpg`. About page team section.
+- `team/douglas.webp` — 900x1200, 3:4. Douglas holding a tablet and work gloves. About page team section.
+- `team/dave.webp` — 900x1200, 3:4. Dave, plumbing partner, arms folded. About page team section.
