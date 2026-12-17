@@ -11,7 +11,7 @@ type TeamMember = {
 const team: TeamMember[] = [
   {
     name: 'Ryan',
-    title: 'Sewer Inspection Technician',
+    title: 'Lead Inspector',
     bio: 'Ryan runs a camera through the sewer line and records what he sees so you can review the condition of the pipe.',
     image: '/images/team/ryan.webp',
     alt: 'Ryan in a Precision Sewer Inspections cap and jacket, kneeling outdoors with a sewer inspection camera cable.',
