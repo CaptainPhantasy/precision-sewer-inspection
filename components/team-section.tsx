@@ -6,7 +6,6 @@ type TeamMember = {
   bio: string
   image: string
   alt: string
-  partner?: boolean
 }
 
 const team: TeamMember[] = [
@@ -24,18 +23,10 @@ const team: TeamMember[] = [
     image: '/images/team/douglas.webp',
     alt: 'Douglas in a Precision Sewer Inspections jacket, holding a tablet and work gloves.',
   },
-  {
-    name: 'Dave',
-    title: 'Plumbing Partner',
-    bio: 'Dave is our plumbing partner. If you’d like help with a repair after your inspection, we can connect you with him.',
-    image: '/images/team/dave.webp',
-    alt: 'Dave, our plumbing partner, wearing a navy jacket with his arms folded.',
-    partner: true,
-  },
 ]
 
 // Layouts: phone stacks full-width portrait cards; tablet uses horizontal
-// rows (portrait left, text right); desktop uses three portrait columns.
+// rows (portrait left, text right); desktop uses two portrait columns.
 export default function TeamSection() {
   return (
     <section className="section-padding bg-gray-50" aria-labelledby="team-heading">
@@ -45,11 +36,11 @@ export default function TeamSection() {
             <T>Meet the Team</T>
           </h2>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            <T>The people who inspect your line, prepare your report, and help when you ask for a next step.</T>
+            <T>The people who inspect your line and prepare your report.</T>
           </p>
         </div>
 
-        <ul className="grid gap-6 md:gap-5 lg:grid-cols-3 lg:gap-8 max-w-md md:max-w-3xl lg:max-w-none mx-auto">
+        <ul className="grid gap-6 md:gap-5 lg:grid-cols-2 lg:gap-8 max-w-md md:max-w-3xl mx-auto">
           {team.map((member) => (
             <li
               key={member.name}
@@ -68,11 +59,6 @@ export default function TeamSection() {
                 />
               </div>
               <div className="p-6 md:p-8 md:flex md:flex-col md:justify-center lg:p-6">
-                {member.partner && (
-                  <span className="inline-block self-start px-3 py-1 mb-3 text-xs font-semibold uppercase tracking-wide rounded-full bg-primary-100 text-primary-800">
-                    <T>Partner</T>
-                  </span>
-                )}
                 <h3 className="text-xl font-bold text-gray-900">{member.name}</h3>
                 <p className="text-sm font-semibold text-primary-700 mt-1 mb-3">
                   <T>{member.title}</T>
@@ -84,10 +70,6 @@ export default function TeamSection() {
             </li>
           ))}
         </ul>
-
-        <p className="text-center text-sm text-gray-600 max-w-2xl mx-auto mt-8">
-          <T>Repair referrals are optional and separate from your inspection findings.</T>
-        </p>
       </div>
     </section>
   )
