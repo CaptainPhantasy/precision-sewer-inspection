@@ -2,7 +2,7 @@
 
 Host `vm` (cloud container, probed with `hostname`), date 2026-12-16, all rows. Rows after the first R9 row were added on the release branch of `LegacyAI-FloydsLabs/PSILIVE`.
 
-R1 | `node scripts/seo-snapshot.mjs capture https://precisionsewerinspections.com baseline-2026-12-16.json` | "Saved 33 pages and 3 files"; all 33 status 200 | PASS
+R1 | `node scripts/seo-snapshot.mjs capture https://precisionsewerinspections.com baseline-2026-12-16.json` | "Saved 33 pages and 3 files"; all 33 status 200 (superseded on 2026-12-17 by `baseline-2026-12-17.json`) | PASS
 R1 | Vercel deployment list for `precision_sewer_inspection_website` | production = `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z`, repo `precision-sewer-inspection`, sha `06a2a7c` | PASS
 R2 | `seo-snapshot.mjs bots https://precisionsewerinspections.com` | 15 of 15 "ok": GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, bingbot | PASS
 R2 | Second live capture compared with the first | "Regressions (0)", "Additions (0)" | PASS
@@ -40,3 +40,11 @@ R4 | Ownership tags on the live home page | 0 rendered; `GOOGLE_SITE_VERIFICATIO
 R4 | IndexNow submission | not sent: outside service, host not reachable from the cloud environment | OPEN
 R11 | Vercel environment variable names for the project | `SECOND_OPINION_NOTIFY_EMAIL` not present among 66 keys | OPEN until owner sets it
 R3 | Codex review on PR #33 | code review completed, no findings; security review still "running" at merge, never reported | NOT VERIFIED
+R3 | `seo-snapshot.mjs compare` baseline vs Preview of PR #35 (`dpl_AmUcNpgkb6SirKQVutDH6JJbLFtd`, head `fb86f12`), then vs production after merge (`dpl_3Vf7frGVQhBt6fik88f9Ttkekm9q`, `90578c6`) | "Pages compared: 33", "Additions (29)", "Regressions (0)", PASS both times | PASS
+R3 | `node scripts/verify-preview.mjs 35` on head `fb86f12`; `node scripts/verify-preview.mjs 34` on head `22a8e4f` | `ok: true`, no problems, both | PASS
+R4 | Production after PR #35: `curl` of `/admin/login`, `/booking/success`; seven page types; both removed portrait URLs | `noindex, nofollow` on both; one `BreadcrumbList` on each of the seven; 404 for both portraits | PASS
+R4 | Vercel fetch of `https://nextjsspace-peach.vercel.app/services` (2026-12-17); Vercel project domain list | 308 to `https://precisionsewerinspections.com/services`; `www.` and `precisionsewerinspection.com` set to redirect 308 | PASS
+R3 | `node scripts/verify-preview.mjs 36` on head `89421b9` | `ok: true`, no problems | PASS
+R3 | `seo-snapshot.mjs compare` old baseline vs production after PR #36 (`dpl_F1XZi65CT1ghahVUeVfjBKSg2sq2`, `4ce731a`) | 2 flags, both `/about` (text and h2 headings: the new team section); every other page unchanged | PASS (intended change)
+R1 | Production capture after PR #36 saved as `baseline-2026-12-17.json`, replacing the 2026-12-16 baseline; compared with itself | "Saved 33 pages and 3 files"; PASS | PASS
+R4 | Production after PR #36: `/about`, team and hero image URLs, `git log origin/main -- public/images/team/dave.webp` | "Meet the Team" present, "Lead Inspector" only, no mention of Dave; `ryan.webp`, `douglas.webp`, `tech_hero.jpg` 200, `dave.webp` 404; 0 commits in `main` history | PASS

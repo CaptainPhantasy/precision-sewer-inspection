@@ -14,17 +14,17 @@ Single source of truth for this repository. Every fact carries how and when it w
 | Fact | How it was checked | When |
 | --- | --- | --- |
 | `LegacyAI-FloydsLabs/PSILIVE` is the production repository for precisionsewerinspections.com. It was transferred from `CaptainPhantasy/precision-sewer-inspection` | Owner statement; `gh api repos/LegacyAI-FloydsLabs/PSILIVE` returned that full name, default branch `main`, not archived | 2026-12-16 |
-| `main` was `9be8dd2` (PR #33, search-visibility batch) when this row was last checked | `gh api repos/LegacyAI-FloydsLabs/PSILIVE/git/ref/heads/main` | 2026-12-16 |
+| `main` was `4ce731a` (PR #36, team photos) when this row was last checked. Before it: `90578c6` (PR #35), `4825716` (PR #34), `9be8dd2` (PR #33) | `gh api repos/LegacyAI-FloydsLabs/PSILIVE/commits/main` | 2026-12-17 |
 | Vercel project `precision_sewer_inspection_website` (`prj_HvUzcLi3bDmonZy06CxMPpXBqycB`), team `legacy-floydslabs`, Node 24.x, serves the site | Vercel project lookup | 2026-12-16 |
-| Live production deployment: `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck`, built from `9be8dd2`. Rollback target before it: `dpl_AAwMFmmXARcTxLtmC6s2o7meha6z` (`06a2a7c`) | Vercel deployment lookup (READY, production, Git source `LegacyAI-FloydsLabs/PSILIVE` `main`); live HTML carries that deployment id | 2026-12-16 |
-| Domains: `precisionsewerinspections.com` (canonical), `www.` and the singular `precisionsewerinspection.com` redirect to it; `nextjsspace-peach.vercel.app` also serves the site | Vercel project lookup; redirects from `docs/seo/LEDGER.md` | 2026-12-16 |
+| Live production deployment: `dpl_F1XZi65CT1ghahVUeVfjBKSg2sq2`, built from `4ce731a`. Rollback target before it: `dpl_3Vf7frGVQhBt6fik88f9Ttkekm9q` (`90578c6`) | Vercel commit status on `4ce731a` (success, that deployment); live HTML carries that deployment id | 2026-12-17 |
+| Domains: `precisionsewerinspections.com` (canonical). `www.` and the singular `precisionsewerinspection.com` redirect to it with a 308 in Vercel's domain settings. `nextjsspace-peach.vercel.app` and the two `precisionsewerinspectionwebsite-…-legacy-floydslabs.vercel.app` production aliases are redirected with a 308 by `proxy.ts` (API routes excluded) | Vercel project domain list; Vercel fetch of `nextjsspace-peach.vercel.app/services` returned 308 to the canonical URL | 2026-12-17 |
 | `CaptainPhantasy/PSILIVE` is a different, archived repository (older Next.js 14 content). It is not deployed. Its branch `legacyai/eager-cerf-pwiews` holds the original `docs/seo-2026-12/` release kit | Owner statement; read-only clone at `797abf3` | 2026-12-16 |
 
 ## Rules that follow from that
 
 - `main` deploys to production. Work on a branch, open a pull request to `main`, verify the Vercel Preview, and wait for owner approval before merging. See `AGENTS.md`.
 - `scripts/verify-preview.mjs <PR-number>` checks this repository. Always pass the pull request number.
-- Before any release that touches public pages, run `node scripts/seo-snapshot.mjs compare docs/seo/baseline-2026-12-16.json <capture>`; it must print PASS.
+- Before any release that touches public pages, run `node scripts/seo-snapshot.mjs compare docs/seo/baseline-2026-12-17.json <capture>`; it must print PASS, or flag only the pages the release intends to change. After a release that changes existing page text, re-capture the baseline from production.
 
 ## Stack (from `package.json` and `.nvmrc`, 2026-12-16)
 
@@ -44,18 +44,33 @@ No email address for the staff copy is stored in source. Regular admin recipient
 
 ## Search-visibility release
 
-Released to production on 2026-12-16 through PR #33. Requirements, ledger, evidence and handoff: `docs/seo/`. Baseline: `docs/seo/baseline-2026-12-16.json` (33 pages, robots.txt, llms.txt, sitemap).
+Requirements, ledger, evidence and handoff: `docs/seo/`. Baseline: `docs/seo/baseline-2026-12-17.json` (33 pages, robots.txt, llms.txt, sitemap), captured from production after PR #36.
+
+| Release | What went live | When |
+| --- | --- | --- |
+| PR #33 | 16 structured-data additions, ownership-tag support, IndexNow key, second-opinion staff copy | 2026-12-16 |
+| PR #35 | Breadcrumbs on seven page types, `noindex` on admin, technician and booking-success pages, duplicate-host redirect, real share-image size, 12 images recompressed, two unused AI-generated portraits removed from `public/` | 2026-12-16 |
+| PR #36 | Owner-supplied hero photo of Ryan (`public/images/tech_hero.jpg`) and a two-person "Meet the Team" section on `/about` (`components/team-section.tsx`) | 2026-12-17 |
+
+## Owner decisions on people and partners (2026-12-16 and 2026-12-17)
+
+- Images of people must show the correct name "Precision Sewer Inspections". The two earlier portraits were removed because the people were not real staff and the shirts lacked the final S; originals are in `_quarantine/2026-12-16-image-originals/` and must not be restored.
+- The team images in PR #36 were supplied by the owner, whose note describes them as AI-assisted likenesses of the named people. The owner merged them.
+- No single plumbing partner is named or pictured on the site, and no reciprocal links to individual partner sites are added: PSI has more than one plumbing partner and does not show favoritism.
+- Ryan's title on `/about` is "Lead Inspector" in both the existing section and the team card.
 
 ## Known issues (not addressed here)
 
 - Next.js 16.4.3 prints a known-security-vulnerability notice and recommends an upgrade (seen in `next build` and `next dev` on 2026-12-16). It needs its own reviewed dependency release.
 - In this cloud container (Node 22) `next build` ran out of memory in its type-check step at the default heap size; it passed with `NODE_OPTIONS=--max-old-space-size=8192`. Vercel builds on Node 24.
 - `npm audit` on 2026-12-16 reported 22 findings (1 critical, 4 high, 16 moderate, 1 low). The seven Next.js ones are moderate and fixed in 16.5.2; the critical and high ones are in other packages and have not been triaged.
-- The Codex security review on PR #33 never reported a result before the merge.
+- The Codex security review on PR #33 never reported a result before the merge. On PRs #35 and #36 it showed "completed" with no findings value, and neither review covered the last commit of its pull request.
+- `api.indexnow.org` is not reachable from the cloud environment, so the IndexNow submission has not been sent.
 - `scripts/verify-preview.mjs` still defaults to pull request 13 when no number is given.
 - `docs/psi-idc-vercel-preview-2026-10-19.md` is a dated record and keeps the repository names of its day.
 
 ## Changelog (US Eastern, Indianapolis)
 
+- 2026-12-17 8:45 AM EST: Recorded the releases of PR #35 and PR #36: `main` at `4ce731a`, production deployment `dpl_F1XZi65CT1ghahVUeVfjBKSg2sq2`, new rollback target, corrected domain row (duplicate hosts now redirect), release table, owner decisions on people and partners, baseline replaced by `baseline-2026-12-17.json`.
 - 2026-12-16 3:05 PM EST: Recorded the release of PR #33: `main` at `9be8dd2`, production deployment `dpl_JCoTh3U7zXYKrFu4Jgkx7Zj7tCck`, new rollback target, the three variables unset in Vercel, audit findings and the unreported Codex security review.
 - 2026-12-16 1:40 PM EST: File created. Repository recorded as production; old repository name replaced in `scripts/verify-preview.mjs` and stated in `AGENTS.md`; `SECOND_OPINION_NOTIFY_EMAIL` added; search-visibility documents copied to `docs/seo/`.
